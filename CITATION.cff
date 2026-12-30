@@ -1,0 +1,50 @@
+cff-version: 1.2.0
+type: software
+message: "Please cite the manuscript and the version of the accompanying verification code you used."
+title: "Variance, Edge Projections, and Gaussian Fluctuations of the Independence Number of Sparse Random Graphs"
+version: "1.0.0"
+date-released: "2026-12-30"
+repository-code: "https://github.com/jameskurz-personal/independent-set-fluctuations-sparse-random-graphs"
+license: "MIT"
+authors:
+  - family-names: Kurz
+    given-names: James
+    affiliation: Independent Researcher
+    email: james.kurz@gmail.com
+    orcid: "https://orcid.org/0009-0005-1784-7675"
+abstract: >-
+  Determines the exact leading variance constant, linear edge-count projection,
+  and sequential Gaussian central limit theorem for the independence number of
+  sparse Erdos-Renyi random graphs G(N, d/N) as N -> infinity first and d -> infinity
+  second: Var(alpha(G(N, d/N)) + (4 log d / d^2) E_N) = o_d(N (log d)^2 / d^3),
+  yielding matching variance endpoints (8 + o_d(1)) N (log d)^2 / d^3 and a
+  matching o_d(N (log d)^2 / d^3) variance bound for G(N, m). Also proves sharp
+  location within (N/d)(xi(d) +/- 3 sqrt(log d)/d) matching the constant-survey
+  1RSB first correction term by term, the companion sequential 4/d^2 projection
+  for the Poisson-size model G_Pois(Lambda, d/Lambda), and unconditional fixed-d
+  identities including the 2 I(d)^2 / (d + 2) lower bound, logarithmic-density-one
+  upper bound, proof that endpoint (t=1) self-averaging of Q_1 fails for a
+  positive-measure set of degrees in [e, 19.37] and on average at large d, and
+  a universal alternating-sum tree identity.
+keywords:
+  - random-graphs
+  - independent-sets
+  - central-limit-theorem
+  - variance-asymptotics
+  - replica-symmetry-breaking
+  - poisson-chaos
+  - probabilistic-combinatorics
+  - statistical-physics
+  - lean4
+  - formal-verification
+preferred-citation:
+  type: article
+  title: "Variance, Edge Projections, and Gaussian Fluctuations of the Independence Number of Sparse Random Graphs"
+  version: "1.0.0"
+  authors:
+    - family-names: Kurz
+      given-names: James
+      affiliation: Independent Researcher
+      email: james.kurz@gmail.com
+      orcid: "https://orcid.org/0009-0005-1784-7675"
+  year: 2026

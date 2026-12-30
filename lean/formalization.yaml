@@ -1,0 +1,187 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "SparseIS: Finite Graph, Universal Tree Identity, and Fixed-Degree Analytic Cores for Sparse Independent Sets"
+  description: >-
+    Lean 4.37.0 companion library over Mathlib's SimpleGraph and intervalIntegral formalizing
+    exact finite-graph, combinatorial, and analytic cores of the manuscript "Variance, Edge
+    Projections, and Gaussian Fluctuations of the Independence Number of Sparse Random Graphs".
+    Formalizes Theorem 1.4(e) eq. (42) (Universal Tree Identity and exact forest dichotomy),
+    Lemma 6.1 (adjacent second-difference identity), Lemma 5.1(a) / eq. (26) & eq. (28)
+    (exact edge-covariance and compulsory-backbone derivative on G(n, p)), the deterministic
+    integrand bound of Lemma 5.1(b), exact Poisson Charlier-polynomial moments for Theorem 1.4(a),
+    the Cauchy-Schwarz 2 I^2 / (d + 2) lower bound for Theorem 1.4(b), quadratic inversion for
+    Theorem 1.4(c), and Lambert-W uniqueness, ODE, and 8 log 2 integral identities for
+    Theorem 1.4(d). All large-N / large-d asymptotic limits remain paper-only.
+  authors:
+    - James Kurz
+  responsible_maintainers:
+    - James Kurz
+  license: MIT
+
+classification:
+  arxiv:
+    - math.CO
+    - math.PR
+  msc2020:
+    - 05C80
+    - 05C69
+    - 60C05
+
+sources:
+  - title: "Variance, Edge Projections, and Gaussian Fluctuations of the Independence Number of Sparse Random Graphs"
+    authors:
+      - James Kurz
+    id: "https://github.com/jameskurz-personal/independent-set-fluctuations-sparse-random-graphs"
+    type: paper
+    location: "Preprint (December 2026); finite-graph and exact analytic cores of Theorem 1.1, Lemma 5.1, Theorem 1.4(a)-(e), and Lemma 6.1."
+    relationship: formalizes
+    author_endorsement: participated
+    note: >-
+      Preprint by James Kurz (ORCID 0009-0005-1784-7675, independent researcher). This companion
+      library formalizes exact finite-graph and analytic core identities; all sequential
+      N -> infinity, d -> infinity asymptotics and fixed-d probabilistic limits remain paper-only.
+
+status:
+  scope: >-
+    Partial companion formalization (74 public theorems across 2 modules plus a 100%-coverage
+    Audit module; 0 sorry, 0 admit, 0 native_decide, 0 unsafe, standard axioms only). Proves
+    Theorem 1.4(e) eq. (42) (Universal Tree Identity and forest dichotomy) and Lemma 6.1 in full
+    over Mathlib SimpleGraph; proves exact finite-n G(n, p) edge-covariance, Margulis-Russo
+    differentiation, pivotal-edge compulsory-backbone derivative, and variance-projection
+    identities; proves exact Poisson-Charlier moments, Cauchy-Schwarz lower bound, quadratic
+    inversion, Lambert-W uniqueness and ODE, and the 8 log 2 interval-integral identity.
+    All large-N / large-d asymptotic theorems (Theorems 1.1, 1.2, Proposition 1.3, and the
+    asymptotic clauses of Theorem 1.4) remain paper-only.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+  main_results:
+    - declaration: SparseIS.UniversalTreeIdentity.universal_tree_identity
+      file: UniversalTreeIdentity.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      literature_dependencies: []
+    - declaration: SparseIS.UniversalTreeIdentity.forest_altIndepSum_dichotomy
+      file: UniversalTreeIdentity.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      literature_dependencies: []
+    - declaration: SparseIS.UniversalTreeIdentity.altIndepSum_leaf_recurrence
+      file: UniversalTreeIdentity.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      literature_dependencies: []
+    - declaration: SparseIS.UniversalTreeIdentity.adjacent_second_difference_exact
+      file: UniversalTreeIdentity.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      literature_dependencies: []
+    - declaration: SparseIS.EdgeScaleAndBackboneCore.gnpCov_edgeCount_eq_deriv
+      file: EdgeScaleAndBackboneCore.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      literature_dependencies: []
+    - declaration: SparseIS.EdgeScaleAndBackboneCore.hasDerivAt_gnpExp_indepNum
+      file: EdgeScaleAndBackboneCore.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      literature_dependencies: []
+    - declaration: SparseIS.EdgeScaleAndBackboneCore.gnpCov_indepNum_edgeCount
+      file: EdgeScaleAndBackboneCore.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      literature_dependencies: []
+    - declaration: SparseIS.EdgeScaleAndBackboneCore.gnpVar_linear_comb
+      file: EdgeScaleAndBackboneCore.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      literature_dependencies: []
+    - declaration: SparseIS.EdgeScaleAndBackboneCore.backbone_interpolation_integrand_ge_neg_d
+      file: EdgeScaleAndBackboneCore.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      literature_dependencies: []
+    - declaration: SparseIS.EdgeScaleAndBackboneCore.poisson_charlier2_mean
+      file: EdgeScaleAndBackboneCore.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      literature_dependencies: []
+    - declaration: SparseIS.EdgeScaleAndBackboneCore.poisson_charlier2_var
+      file: EdgeScaleAndBackboneCore.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      literature_dependencies: []
+    - declaration: SparseIS.EdgeScaleAndBackboneCore.poisson_etilde_var_exact
+      file: EdgeScaleAndBackboneCore.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      literature_dependencies: []
+    - declaration: SparseIS.EdgeScaleAndBackboneCore.backbone_var_lower_bound_cauchy_schwarz
+      file: EdgeScaleAndBackboneCore.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      literature_dependencies: []
+    - declaration: SparseIS.EdgeScaleAndBackboneCore.lambert_branch_ode
+      file: EdgeScaleAndBackboneCore.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      literature_dependencies: []
+    - declaration: SparseIS.EdgeScaleAndBackboneCore.eight_log_two_scaling_identity
+      file: EdgeScaleAndBackboneCore.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      literature_dependencies: []
+
+fidelity:
+  divergences: >-
+    (1) Theorem 1.4(e) eq. (42) (Universal Tree Identity) and Lemma 6.1 (adjacent second
+    difference) are formalized in full generality over Mathlib SimpleGraph V.
+    (2) Theorem 1.1 and Lemma 5.1(a)-(b) are formalized at the exact finite-n G(n, p) graph
+    and algebraic integrand levels; asymptotic limits as N -> infinity and d -> infinity remain
+    paper-only.
+    (3) Theorem 1.4(a)-(d) are formalized at the level of exact Poisson falling-factorial and
+    Charlier moments, Cauchy-Schwarz lower bound, quadratic inversion, Lambert-W uniqueness and
+    ODE, and the 8 log 2 interval integral; the Poisson-graph Mecke/Pinsker bounds, logarithmic
+    density extraction, and numerical crossover d_* approx 19.367227 remain paper-only.
+
+alignment:
+  - informal_claim: "Theorem 1.4(e), eq. (42) (Universal Tree Identity F(T) = (-1)^{|V|-1} and forest dichotomy)"
+    declaration: SparseIS.UniversalTreeIdentity.universal_tree_identity
+    module: UniversalTreeIdentity
+    status: proved
+    note: "Full native Mathlib SimpleGraph.IsTree proof; forest_altIndepSum_dichotomy extends to all finite acyclic graphs."
+  - informal_claim: "Lemma 6.1 (deterministic adjacent second difference D^2_{x,y} alpha = -Delta_x alpha Delta_y alpha)"
+    declaration: SparseIS.UniversalTreeIdentity.adjacent_second_difference_exact
+    module: UniversalTreeIdentity
+    status: proved
+    note: "Exact deterministic identity on arbitrary finite simple graphs."
+  - informal_claim: "Lemma 5.1(a) and eq. (26)/(28) (edge derivative -B_n(p)/(1-p) and covariance Cov(alpha, E) = -p B_n(p))"
+    declaration: SparseIS.EdgeScaleAndBackboneCore.gnpCov_indepNum_edgeCount
+    module: EdgeScaleAndBackboneCore
+    status: proved
+    note: "Exact finite-n identity on SimpleGraph (Fin n), together with hasDerivAt_gnpExp_indepNum and gnpCov_edgeCount_eq_deriv."
+  - informal_claim: "Theorem 1.4(a) Charlier polynomial moments and Var(E - d M) identity"
+    declaration: SparseIS.EdgeScaleAndBackboneCore.poisson_etilde_var_exact
+    module: EdgeScaleAndBackboneCore
+    status: proved
+    note: "Unconditional tsum Poisson moments via tsum_poissonWeight_mul_descFactorial, poisson_charlier2_mean, poisson_charlier2_cov_id, poisson_charlier2_var."
+  - informal_claim: "Theorem 1.4(b) Cauchy-Schwarz backbone variance lower bound 2 I^2 / (d + 2)"
+    declaration: SparseIS.EdgeScaleAndBackboneCore.backbone_var_lower_bound_cauchy_schwarz
+    module: EdgeScaleAndBackboneCore
+    status: proved
+    note: "Paired with backbone_var_lower_bound_of_sum_ge and quad_am_upper_bound for Theorem 1.4(c)."
+  - informal_claim: "Theorem 1.4(d) Lambert-W uniqueness, ODE, and 8 log 2 integral core"
+    declaration: SparseIS.EdgeScaleAndBackboneCore.eight_log_two_scaling_identity
+    module: EdgeScaleAndBackboneCore
+    status: proved
+    note: "Paired with lambertW_unique, karp_sipser_branch_unique, lambert_branch_ode, and integral_two_log_div_self_exact."
+  - informal_claim: "Theorems 1.1, 1.2, Proposition 1.3, and asymptotic parts of Theorem 1.4"
+    declaration: ""
+    module: ""
+    status: not-formalized
+    note: "Large-N / large-d asymptotic analysis remains paper-only."

@@ -1,0 +1,1322 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{enumitem}
+\usepackage[protrusion=true,expansion=false]{microtype}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=green!45!black,urlcolor=blue!55!black]{hyperref}
+\hypersetup{pdfauthor={James Kurz},pdftitle={Variance, Edge Projections, and Gaussian Fluctuations of the Independence Number of Sparse Random Graphs}}
+
+\allowdisplaybreaks
+\raggedbottom
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}[section]
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\SD}{\operatorname{SD}}
+\newcommand{\Ent}{\operatorname{Ent}}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\cC}{\mathcal{C}}
+\newcommand{\cE}{\mathcal{E}}
+\newcommand{\cG}{\mathcal{G}}
+\newcommand{\cI}{\mathcal{I}}
+\newcommand{\GPois}{\mathcal{G}_{\mathrm{Pois}}}
+\newcommand{\dTV}{d_{\mathrm{TV}}}
+\newcommand{\dKL}{D_{\mathrm{KL}}}
+\newcommand{\eE}{\widetilde{E}}
+\newcommand{\Dloc}{D_{\mathrm{loc}}}
+
+\title[Variance and Fluctuations of Sparse Independent Sets]{Variance, Edge Projections, and Gaussian Fluctuations of the Independence Number of Sparse Random Graphs}
+
+\author{James Kurz}
+\address{Independent Researcher}
+\email{james.kurz@gmail.com}
+\thanks{ORCID: \href{https://orcid.org/0009-0005-1784-7675}{0009-0005-1784-7675}. Companion deterministic verification scripts and Lean~4 formalization files are released under the MIT License; this manuscript is licensed under CC BY 4.0.}
+
+\date{December 30, 2026}
+
+\subjclass[2020]{Primary 05C80, 60F05; Secondary 05C69, 60C05, 82B44}
+\keywords{Sparse random graphs, independence number, Gaussian fluctuations, variance asymptotics, edge projection, replica symmetry breaking, Poisson chaos}
+
+\begin{document}
+
+\begin{abstract}
+We determine the asymptotic variance, linear edge-count projection, and sequential limiting distribution of the independence number $\alpha(G(N, d/N))$ of sparse Erd\H{o}s--R\'enyi random graphs as $N \to \infty$ first and $d \to \infty$ second. Writing $E_N$ for the edge count of $G(N, d/N)$, we prove
+\[
+\lim_{d\to\infty}\limsup_{N\to\infty}
+\frac{d^3}{N(\log d)^2}
+\Var\!\left(\alpha(G(N, d/N)) + \frac{4\log d}{d^2}\, E_N\right) = 0.
+\]
+Hence both $\liminf_{N\to\infty}$ and $\limsup_{N\to\infty}$ of $\frac{d^3}{N(\log d)^2}\Var(\alpha(G(N, d/N)))$ converge to $8$ as $d\to\infty$, and the centered independence number obeys a sequential Gaussian central limit theorem. For $G(N, m)$ with $m = \lfloor\binom{N}{2} d/N\rfloor$, a monotonicity sandwich shows that $\frac{d^3}{N(\log d)^2}\Var(\alpha(G(N, m)))$ tends to $0$ in the same sequential sense (an $o_d(1)$ per-vertex bound on the edge scale, not $o(N)$ at fixed $d$). As an intermediate input, an edge-tilted second moment over admissible independent sets locates $\alpha(G(N, d/N))$ with high probability within $\frac{N}{d}(\xi(d)\pm\frac{3\sqrt{\log d}}{d})$, where $\xi(d)=y(d)-(\frac{4}{e^2}+o_d(1))\frac{(\log d)^2}{d}$ matches the constant-survey 1RSB first correction term by term.
+
+We also prove the companion sequential projection $\lim_{d\to\infty}\limsup_{\Lambda\to\infty}\frac{d^2}{\Lambda}\Var(\alpha-\frac{2}{d}M)=0$ and Gaussian law for $\GPois(\Lambda, d/\Lambda)$, plus unconditional fixed-$d$ results: an orthogonal $(M, E-dM)$ projection and backbone superadditivity giving $\liminf_{\Lambda\to\infty}\Var(\alpha)/\Lambda\ge 2I(d)^2/(d+2)$, a logarithmic-density-one upper bound $(1+o_d(1))\sqrt{\log d}/d$, a proof that endpoint ($t=1$) self-averaging of $Q_1$ fails for a positive-measure set of degrees in $[e, 19.37]$ and on average at large $d$, and a universal alternating-sum tree identity. No CLT or variance limit at a single fixed $d>e$, and no diagonal $d=d(N)\to\infty$, is claimed.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and main results}\label{sec:intro}
+
+Understanding the fluctuations of the independence number $\alpha(G(N, d/N))$ of a sparse Erd\H{o}s--R\'enyi random graph at large constant average degree $d$ is a classical problem at the interface of probabilistic combinatorics and spin-glass theory. In 1990, Frieze~\cite{Frieze1990} determined the leading large-$d$ asymptotics
+\[
+\frac{\alpha(G(N, d/N))}{N}
+= \frac{2 \log d - 2 \log\log d + 2 - 2\log 2 + o_d(1)}{d}
+\]
+with high probability as $N \to \infty$. Later work of Bayati, Gamarnik, and Tetali~\cite{BGT2010} established that the normalized expectation $\E[\alpha(G(N, d/N))]/N$ converges to a deterministic limit $I(d)$ for every fixed $d > 0$, and Dani and Moore~\cite{DM2011} sharpened the large-$d$ location via a degree-weighted second moment. Below the Karp--Sipser threshold $d \le e$, leaf removal exhausts all but $o(N)$ vertices~\cite{KS1981}, which yields an exact formula for $I(d)$, and a Gaussian central limit theorem follows from~\cite{GKSS2024}. Above $d = e$ a linear-size core survives leaf removal, and for large $d$ the independent sets of size between $(1 + o_d(1))N\log d/d$ and $(2 - o_d(1))N\log d/d$ are known to shatter into exponentially many separated clusters~\cite{COE2015}. Standard martingale or concentration bounds (such as Efron--Stein or self-bounding inequalities) give only $\Var(\alpha(G(N, d/N))) = O(N \log d / d)$, missing the true large-$d$ variance scale by roughly a factor of $d^2/\log d$.
+
+In this paper, we pin down the exact leading constant of the variance and establish a linear projection onto the edge count and a sequential Gaussian central limit theorem for $\alpha(G(N, d/N))$, in the sequential limit $N \to \infty$ followed by $d \to \infty$. All logarithms in this paper are natural.
+
+\subsection{Main theorems}\label{subsec:main-theorems}
+
+Let $G(N, d/N)$ denote the Erd\H{o}s--R\'enyi random graph on $N$ vertices with independent edge probability $p = d/N$, let $A_N := \alpha(G(N, d/N))$ be its independence number, and let $E_N := |E(G(N, d/N))| \sim \mathrm{Bin}(\binom{N}{2}, d/N)$ be its edge count. Let $\Phi$ denote the standard normal cumulative distribution function.
+
+\begin{theorem}[Exact edge-scale projection, variance, and sequential CLT]\label{thm:edge-scale}
+For fixed $d > 0$ and $N > d$, let $A_N = \alpha(G(N, d/N))$ and $E_N = |E(G(N, d/N))|$.
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2em]
+\item \textup{(Edge-count $L^2$ projection.)}
+\begin{equation}\label{eq:edge-proj}
+\lim_{d \to \infty} \limsup_{N \to \infty}
+\frac{d^3}{N (\log d)^2}\,
+\Var\!\left(A_N + \frac{4 \log d}{d^2}\, E_N\right) = 0.
+\end{equation}
+\item \textup{(Matching raw variance endpoints.)}
+\begin{equation}\label{eq:raw-var}
+\lim_{d \to \infty} \limsup_{N \to \infty}
+\left|\frac{d^3}{N (\log d)^2}\,\Var(A_N) - 8\right| = 0.
+\end{equation}
+In particular, both $\liminf_{N \to \infty}\frac{d^3}{N(\log d)^2}\Var(A_N)$ and $\limsup_{N \to \infty}\frac{d^3}{N(\log d)^2}\Var(A_N)$ converge to $8$ as $d \to \infty$.
+\item \textup{(Sequential Gaussian law.)} Putting $\sigma_{N,d} := \frac{\sqrt{8 N}\,\log d}{d^{3/2}}$,
+\begin{equation}\label{eq:seq-clt}
+\lim_{d \to \infty} \limsup_{N \to \infty}
+\sup_{x \in \R}
+\left|\Prob\!\left(\frac{A_N - \E A_N}{\sigma_{N,d}} \le x\right) - \Phi(x)\right| = 0,
+\end{equation}
+and the same sequential Kolmogorov limit holds with $\sigma_{N,d}$ replaced by $\sqrt{\Var(A_N)}$.
+\item \textup{(Fixed-edge model.)} For $m = \lfloor \binom{N}{2} d/N \rfloor$, the uniform fixed-edge graph $G(N, m)$ satisfies
+\begin{equation}\label{eq:gnm-bound}
+\lim_{d \to \infty} \limsup_{N \to \infty}
+\frac{d^3}{N (\log d)^2}\,\Var(\alpha(G(N, m))) = 0.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{remark}[Fixed-edge variance is $o_d(1)$ per vertex, not $o(N)$ at fixed $d$]\label{rem:gnm-warning}
+Bound~\eqref{eq:gnm-bound} asserts that the per-vertex variance of $\alpha(G(N, m))$ is $o_d((\log d)^2/d^3)$ in the sequential limit; it must not be read as $\Var(\alpha(G(N, m))) = o(N)$ at a fixed $d$. At any fixed $d > 0$, $G(N, m)$ contains $\Theta_d(N)$ isolated $4$-vertex tree components, each isomorphic to either the star $K_{1,3}$ (independence number $3$) or the path $P_4$ (independence number $2$). Both trees have $4$ vertices and $3$ edges, so conditioning on everything outside the vertex sets of these components leaves linearly many independent binary choices of the isomorphism type while preserving the total edge count $m$. Hence $\Var(\alpha(G(N, m))) = \Omega_d(N)$ for every fixed $d > 0$; see Section~\ref{subsec:gnm-proof}. Four-vertex tree components are also the mechanism behind~\cite[Theorem~12]{BH2022}.
+\end{remark}
+
+A key ingredient in Theorem~\ref{thm:edge-scale}, which sharpens the known location of $\alpha(G(N, d/N))$ to relative accuracy $O(1/(d\sqrt{\log d}))$ with an explicit subleading term, is proved via an edge-tilted second moment over locally optimal (admissible) independent sets. Write $g := \log d$ and let $y = y(d) > 0$ be the unique solution of
+\begin{equation}\label{eq:y-def}
+\frac{y}{2} + \log y = 1 + g,
+\end{equation}
+so that $y = 2g - 2\log(2g) + 2 + O((\log g)/g)$ as $d \to \infty$. Define the binary entropy $H_2(x) := -x \log x - (1-x)\log(1-x)$ for $x \in (0, 1)$, and set
+\begin{equation}\label{eq:rate-funcs}
+F_d(z) := d H_2(z/d) - \frac{z^2}{2}, \qquad
+C_d(z) := (d - z) e^{-z}\!\left(1 + \frac{z}{2}\right), \qquad
+B_d(z) := F_d(z) - C_d(z).
+\end{equation}
+
+\begin{theorem}[Sharp location via admissible independent sets]\label{thm:location}
+For all sufficiently large $d$, the equation $B_d(z) = 0$ has a unique root $\xi = \xi(d)$ in $[y - K g^2/d,\, y + K g^2/d]$ (for a sufficiently large absolute constant $K$), satisfying
+\begin{equation}\label{eq:xi-asymp}
+\xi(d) = y(d) - \frac{y^2/2 + y^2/e^2 + y^3/(2e^2)}{d(1 + y/2)} + O\!\left(\frac{g^4}{d^2}\right)
+= y(d) - \left(\frac{4}{e^2} + o_d(1)\right)\frac{(\log d)^2}{d}.
+\end{equation}
+Moreover, for every sufficiently large fixed $d$ and every sequence $n = N + O_d(1)$, with $p = d/N$ and $w = \sqrt{\log d}/d$,
+\begin{equation}\label{eq:loc-whp}
+\lim_{N \to \infty}
+\Prob\!\left(\left|\frac{d}{N}\,\alpha(G(n, d/N)) - \xi(d)\right| \le \frac{3\sqrt{\log d}}{d}\right) = 1.
+\end{equation}
+\end{theorem}
+
+\begin{remark}[Consistency with the constant-survey 1RSB functional]\label{rem:1rsb}
+In the statistical-physics cavity picture for maximum independent sets on sparse random graphs, the one-step replica-symmetry-breaking (1RSB) variational functional with a constant survey $q = z/d$ and Parisi parameter $\mu > 0$ takes the form
+\[
+\Phi_{\mathrm{1RSB}}(\mu, z)
+= \E_D \log\!\bigl[1 + (e^\mu - 1)(1 - q)^D\bigr]
+- \frac{d}{2}\log\!\bigl[1 - (1 - e^{-\mu}) q^2\bigr],
+\qquad D \sim \mathrm{Poisson}(d).
+\]
+At leading order, minimizing $d\,\Phi_{\mathrm{1RSB}}(\mu, z)/\mu$ gives $z = y(d)$ and $\mu = G := 1 + y/2$. Expanding to the next order yields the first correction
+\[
+-\frac{y^2/2 + y^2/e^2 + y^3/(2e^2)}{d(1 + y/2)},
+\]
+which coincides term by term with the first correction $B_d(y)/G$ in~\eqref{eq:xi-asymp}: the three numerator terms correspond respectively to the binomial entropy correction $-y^2/(2d)$ in $F_d(y)$, the maximality cost $-y^2/(e^2 d)$ in $-C_d(y)$, and the one-for-one swap cost $-y^3/(2e^2 d)$ in $-C_d(y)$. Numerically (Table~\ref{tab:1rsb}), the shift $\xi(d) - y(d)$ spans tens of windows $w = \sqrt{\log d}/d$ while the discrepancy between $\xi(d)$ and the stationary value of $d\,\Phi_{\mathrm{1RSB}}/\mu$ shrinks rapidly below $w$. This provides an independent consistency check on the admissible-set functional $B_d(z)$, though it is a comparison with a non-rigorous constant-survey variational prediction rather than a proof of the 1RSB formula.
+\end{remark}
+
+\begin{table}[ht]
+\centering
+\caption{Comparison of the admissible-set root $\xi(d)$ from Theorem~\ref{thm:location} against the first-moment scale $y(d)$ and the stationary value $\Phi_*$ of the constant-survey 1RSB functional $d\,\Phi_{\mathrm{1RSB}}/\mu$, measured in units of the window $w = \sqrt{\log d}/d$.}
+\label{tab:1rsb}
+\begin{tabular}{@{}rrrr@{}}
+\toprule
+$d$ & $y(d)$ & $(\xi(d) - y(d))/w$ & $(\Phi_* - \xi(d))/w$ \\
+\midrule
+$10^3$ & $11.01669$ & $-9.90$  & $-0.533$ \\
+$10^4$ & $15.00404$ & $-14.43$ & $-0.161$ \\
+$10^5$ & $19.12397$ & $-19.70$ & $-0.0424$ \\
+$10^6$ & $23.33142$ & $-25.60$ & $-0.00976$ \\
+$10^8$ & $31.91520$ & $-39.12$ & $-0.000378$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{remark}[Heuristic second-order variance for $G(N, m)$]\label{rem:gnm-heuristic}
+A non-rigorous heuristic refinement of our shared-star calculation in Section~\ref{sec:upper-edge} predicts the next variance scale. Retaining the quadratic overlap shift $u \approx m_t(1 + m_t)$ with $m_t = t y^2/d$ in the pair rate~\eqref{eq:pair-rate} suggests $U_k(1)/U_k(0) \approx \exp(m_t + m_t^2)$; integrating the second-order term $\frac{3}{2} m_t^2 \cdot \frac{4}{d^2}$ over $t \in [0, 1]$ yields $\frac{3}{2}\cdot\frac{1}{3}\cdot\frac{16 g^4}{d^2}\cdot\frac{4}{d^2} = \frac{32 g^4}{d^4}$ per vertex. Notably, the squared scale $\sigma_2^2 = 2 n^5 (\log(2m/n))^4 / m^4$ of the $G(n, m)$ limit law at polynomial average degree in~\cite{Kurz2026Gnp} evaluates at $m = Nd/2$ to exactly $32 N (\log d)^4 / d^4$. It is therefore natural to conjecture that $\lim_{d\to\infty}\limsup_{N\to\infty}\bigl|\frac{d^4}{N(\log d)^4}\Var(\alpha(G(N, m))) - 32\bigr| = 0$; this remains open.
+\end{remark}
+
+The toolkit developed in Section~\ref{sec:toolkit} also establishes the exact vertex-count projection for the Poisson-size Erd\H{o}s--R\'enyi model $\GPois(\Lambda, d/\Lambda)$, in which the vertex count $M \sim \mathrm{Poisson}(\Lambda)$ is random and edges are present independently with probability $p = d/\Lambda$.
+
+\begin{proposition}[Poisson-size Erd\H{o}s--R\'enyi projection and sequential CLT]\label{prop:p-er}
+Let $\Pi \sim \GPois(\Lambda, d/\Lambda)$ with vertex count $M \sim \mathrm{Poisson}(\Lambda)$ and independence number $V = \alpha(\Pi)$. Then
+\begin{equation}\label{eq:p-er}
+\lim_{d \to \infty} \limsup_{\Lambda \to \infty}
+\frac{d^2}{\Lambda}\,\Var\!\left(V - \frac{2}{d}\,M\right) = 0.
+\end{equation}
+Consequently, both the inner $\liminf_{\Lambda\to\infty}$ and $\limsup_{\Lambda\to\infty}$ of $\frac{d^2}{\Lambda}\Var(V)$ converge to $4$ as $d \to \infty$, and both $\frac{d}{2\sqrt{\Lambda}}(V - \E V)$ and $(V - \E V)/\sqrt{\Var(V)}$ converge sequentially in Kolmogorov distance to $\mathcal{N}(0, 1)$. Moreover,~\eqref{eq:p-er} implies directly via a two-sided monotonicity sandwich that
+\[
+\lim_{d \to \infty} \limsup_{N \to \infty} \frac{d^2}{N}\,\Var(A_N) = 0.
+\]
+\end{proposition}
+
+Finally, we complement the large-$d$ sequential results with a collection of exact algebraic identities and unconditional bounds that hold at every fixed $d > 0$ in $\GPois(\Lambda, d/\Lambda)$. Let $F(\Lambda, p) := \E[\alpha(\GPois(\Lambda, p))]$, $H(\Lambda) := F(\Lambda, d/\Lambda)$, $I(d) := \lim_{\Lambda\to\infty} H(\Lambda)/\Lambda$, and for a fresh vertex $W$ connected to each vertex of $\Pi$ independently with probability $p = d/\Lambda$, define the add-one increment $\Delta_W \alpha(\Pi) := \alpha(\Pi + W) - \alpha(\Pi) \in \{0, 1\}$, its conditional expectation $Q_1(\Pi) := \E_W[\Delta_W \alpha(\Pi) \mid \Pi] \in [0, 1]$, and its mean $m(\Lambda, p) := \E[Q_1(\Pi)]$. Let $E$ be the edge count of $\Pi$ and set $\eE := E - d M$. For $d > 0$, let $c_{\max}(d)$ denote the largest root in $(0, 1)$ of the maximal-independent-set first-moment rate $H_2(c) - \frac{d}{2}c^2 + (1-c)\log(1 - e^{-cd}) = 0$, and let $a_{\mathrm{IS}}(d) \ge I(d)$ be any deterministic upper bound on $I(d)$ (in particular $a_{\mathrm{IS}}(d) = c_{\max}(d)$ suffices throughout, and for $d > e$ one may take $a_{\mathrm{IS}}(d) = \min(c_{\max}(d), \alpha_{\mathrm{BLS}}(d))$ where $\alpha_{\mathrm{BLS}}(d) := \frac{1}{2}(u + v + duv)$, with $v = e^{-du}$ and $u$ the smallest root of $u = e^{-d e^{-du}}$, is one minus the limiting matching density of Bordenave, Lelarge, and Salez~\cite{BLS2013}). Set
+\[
+a_m(d) := \frac{\sqrt{1 + 2 d\, a_{\mathrm{IS}}(d)} - 1}{d}.
+\]
+
+\begin{theorem}[Fixed-$d$ moment identities, variance brackets, self-averaging failure, and tree chaos]\label{thm:fixed-d}
+Let $\Pi \sim \GPois(\Lambda, d/\Lambda)$ with fixed $d > 0$ and $\Lambda > 2d$.
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em]
+\item \textup{(Exact orthogonal $(M, \eE)$ identity and derivative bound.)} $\Cov(M, \eE) = 0$, $\Var(\eE) = \frac{\Lambda d}{2}(1 - d/\Lambda) + \frac{d^2}{2}$, and
+\begin{equation}\label{eq:n1-cov}
+\Cov(\alpha(\Pi), \eE) = -\frac{\Lambda d}{2}\,\E\!\left[Q_1(\Pi)^2\right], \qquad
+H'(\Lambda) = m(\Lambda, d/\Lambda) + \frac{d}{2(1 - d/\Lambda)}\,\E\!\left[Q_1(\Pi)^2\right] + O\!\left(\frac{d}{\sqrt{\Lambda}}\right).
+\end{equation}
+Furthermore, $H(\Lambda_1 + \Lambda_2) \ge H(\Lambda_1) + H(\Lambda_2) - O(d)$ for all $\Lambda_1, \Lambda_2 \ge 2d$, and unconditionally along every sequence $\Lambda \to \infty$,
+\begin{equation}\label{eq:n1-liminf}
+\liminf_{\Lambda \to \infty} \left(m(\Lambda, d/\Lambda) + \frac{d}{2}\,\E\!\left[Q_1(\Pi)^2\right]\right) \ge I(d).
+\end{equation}
+\item \textup{(Unconditional fixed-$d$ variance lower bound.)} For every fixed $d > 0$,
+\begin{equation}\label{eq:n2-lower}
+\liminf_{\Lambda \to \infty} \frac{\Var(\alpha(\Pi))}{\Lambda}
+\ge \frac{2\,I(d)^2}{d + 2},
+\end{equation}
+which evaluates to $(8 + o_d(1))(\log d)^2/d^3$ as $d \to \infty$ (and satisfies $\ge \frac{2\log^2(1+d)}{d^2(d+2)}$ elementarily for all $d > 0$).
+\item \textup{(Logarithmic-density-one upper bound.)} For every fixed $d > 0$, there exists a set $\mathcal{D}_1 = \mathcal{D}_1(d) \subseteq (2d, \infty)$ of logarithmic density $1$ (meaning $\frac{1}{\log R}\int_{2d}^R \ind_{\mathcal{D}_1}(s)\,\frac{ds}{s} \to 1$ as $R \to \infty$) along which $m(\Lambda, d/\Lambda) + \frac{d}{2}\E[Q_1(\Pi)^2] \to I(d)$ and
+\begin{equation}\label{eq:n3-upper}
+\limsup_{\substack{\Lambda \to \infty \\ \Lambda \in \mathcal{D}_1}}
+\frac{\Var(\alpha(\Pi))}{\Lambda}
+\le \frac{a_m(d) + a_m(d)^2}{2}
+= (1 + o_d(1))\,\frac{\sqrt{\log d}}{d}.
+\end{equation}
+\item \textup{(Failure of $t = 1$ self-averaging on a set of degrees of positive measure.)} Write $Q_1(s)$ for $Q_1$ at average degree $s$. It is impossible that $\Var(Q_1(s)) \to 0$ along $\Lambda \in \mathcal{D}_1(s)$ for almost every $s \in [e, 19.37]$ (the Lambert-$W$ ODE continuation exceeds $c_{\max}(s)$ above $d_* \approx 19.367227$). Moreover, for bounded $\varphi(s, \Lambda)$ write $\langle \varphi \rangle_R(s) := \frac{1}{\log R}\int_2^R \varphi(s, sL)\,\frac{dL}{L}$ for the logarithmic average over $\Lambda = sL$. Then for large $d$,
+\begin{equation}\label{eq:n4-avg}
+\liminf_{R \to \infty} \frac{1}{d/2}\int_{d/2}^d \langle \Var(Q_1) \rangle_R(s)\,ds
+\ge \frac{(8\log 2 - o_d(1))\log d}{d^2},
+\end{equation}
+whereas $\limsup_{R \to \infty} \frac{1}{d/2}\int_{d/2}^d \langle m^2 \rangle_R(s)\,ds = O((\log d)^{1/2}/d^2)$, so on this average $\Var(Q_1)$ exceeds $m^2$ by a factor $\Omega(\sqrt{\log d})$.
+\item \textup{(Universal tree identity and avalanche obstruction.)} For every finite tree $T = (V, E)$ on $k = |V| \ge 1$ vertices,
+\begin{equation}\label{eq:n5-tree}
+F(T) := \sum_{U \subseteq V(T)} (-1)^{k - |U|}\,\alpha(T[U]) = (-1)^{k - 1}.
+\end{equation}
+Consequently, writing $\Var(\alpha(\Pi))/\Lambda = \int_0^1 \sum_{k=1}^\infty c_{k-1}(\Lambda) t^{k-1}\,dt$ for the non-negative Poisson-chaos decomposition of Section~\ref{subsec:n2-n3}, if at a fixed $d > 0$ the non-adjacent second difference vanishes in probability, $\Prob(D_{X,Z}^2 \alpha(\Pi) \neq 0 \mid X \not\sim Z) \to 0$ as $\Lambda \to \infty$, then for every fixed $k \ge 1$,
+\begin{equation}\label{eq:n5-chaos}
+\liminf_{\Lambda \to \infty} c_{k-1}(\Lambda)
+\ge \frac{k^{k-2}}{(k-1)!}\,d^{k-1} \liminf_{\Lambda \to \infty} \bigl(\E[Q_1(\Pi)^k]\bigr)^2.
+\end{equation}
+On $(0, e]$ this recovers the exact tree-martingale variance $v_{\mathrm{tree}}(d) = w(d) - \frac{1}{2} d w(d)^2$ identically; for any subsequential limit law $\widetilde{Q}_1$ of $Q_1(\Pi)$ as $\Lambda \to \infty$, sending $k \to \infty$ after $\Lambda \to \infty$ forces $\|\widetilde{Q}_1\|_{L^\infty}^2 \le \frac{1}{e d}$, obstructing $\Prob(D_{X,Z}^2 \alpha \neq 0 \mid X \not\sim Z) \to 0$ whenever $2(I(d) - \limsup m) > 1/e$.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Relation to prior work and explicit scope boundaries}\label{subsec:prior-art}
+
+Several recent and classical works study the location, variance, and limiting distribution of $\alpha(G(n, p))$ and related sparse optimization problems across different density ranges. We state the exact overlap and boundaries clearly:
+
+\begin{itemize}[leftmargin=1.5em]
+\item \emph{Same constant and edge-count mechanism at polynomial degree.} In a recent preprint~\cite{Kurz2026Gnp}, the author established a Gaussian central limit theorem for $\alpha(G(n, p))$ with variance scale $\sigma_1^2 = 8 n (\log(np))^2 / (np)^3$ across the polynomially growing degree range $n^{-4/5+\varepsilon} \le p \ll (\log n / n)^{2/3}$, together with convergence in distribution to a Gaussian for $G(n, m)$ at a scale $\sigma_2$ with $\sigma_2^2 = 2 n^5 (\log(2m/n))^4 / m^4$. That result is a limit law and claims no variance asymptotics. Substituting $p = d/N$ into $\sigma_1^2$ gives exactly $8 N (\log d)^2 / d^3$. Thus neither the constant $8$ nor the edge-count fluctuation mechanism is new; what is new in Theorem~\ref{thm:edge-scale} is the constant-average-degree regime ($N \to \infty$ first, then $d \to \infty$), raw second-moment convergence, and a distinct proof built on the shared-star interpolation derivative~\eqref{eq:D-prime} and admissible-set weighted second moments.
+\item \emph{Anti-concentration and edge-count mechanisms.} Bohman and Hofstad~\cite{BH2022} studied two-point concentration of $\alpha(G(n, p))$ and complementary anti-concentration obstructions. In particular, their constant-degree bound~\cite[Theorem~12]{BH2022} states that for fixed $\lambda > 0$, $\sup_k \Prob(\alpha(G(n, \lambda/n)) = k) = O_\lambda(n^{-1/2})$, which already forces $\Var(\alpha(G(n, \lambda/n))) \ge c_\lambda n$. In~\cite{BH2024} they proved two-point concentration of $\alpha(G(n, m))$ for $m > n^{5/4+\varepsilon}$, so that for $n^{5/4+\varepsilon} < m < n^{4/3}$ the variation of $\alpha(G(n, p))$ is determined by the number of edges. In December~2026, Chen and Guo~\cite{CG2026} proved a pointwise anti-concentration bound $O(n p^{3/2}/\log n)$ for $p = n^{-1+\delta}$ ($0 < \delta < 1/3$), corresponding to the same fluctuation width scale $\sqrt{n}\log(np)/(np)^{3/2}$ in a polynomially growing degree regime. Theorem~\ref{thm:edge-scale} supplies the sharp leading constant $8(\log d)^2/d^3$ and the matching raw variance upper bound at constant large average degree.
+\item \emph{The location correction $4/e^2$ at polynomial degree.} The leading shift in~\eqref{eq:xi-asymp} is not new at growing degree. Bohman and Hofstad~\cite[Theorem~3]{BH2022} found the same shift, $4(\log(np))^2/(e^2 n p^2)$ vertices below the first-moment threshold, for $n^{-2/3+\varepsilon} < p \ll n^{-1/2}\log n$. Chen and Guo~\cite[Proposition~5.5]{CG2026} proved it for $p = n^{-1+\delta}$ with $0 < \delta < 1/3$. New in Theorem~\ref{thm:location} are the constant-degree regime, the explicit root $\xi(d)$, and the window $3\sqrt{\log d}/d$.
+\item \emph{Sparse location, regular graphs, and matchings.} Frieze~\cite{Frieze1990} and Dani and Moore~\cite{DM2011} established the leading and second-order location of $\alpha(G(N, d/N))$; Coja-Oghlan and Efthymiou~\cite{COE2015} analyzed the shattered cluster structure of $G(N, m)$ at constant average degree; and Bayati, Gamarnik, and Tetali~\cite{BGT2010} proved the existence of the limiting independence ratio $I(d)$ by interpolation (to which our finite-size backbone inequality~\eqref{eq:superadd} belongs). For large-$d$ random $d$-regular graphs (where the edge count is deterministic), Ding, Sly, and Sun~\cite{DSS2016} proved constant-order fluctuations via the 1RSB second moment; conditioning $G(N, d/N)$ on regularity cannot be performed with bounded cost. For the matching number of $G(N, c/N)$ at every fixed $c > 0$, Glasgow, Kwan, Sah, and Sawhney~\cite{GKSS2024} proved a central limit theorem. Cao~\cite{Cao2021} developed a general local-approximation CLT framework requiring local stabilization hypotheses; such a framework does not by itself supply a raw second-moment upper bound at the edge scale $N(\log d)^2/d^3$.
+\end{itemize}
+
+We also emphasize four explicit scope limitations of our results:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2em]
+\item \emph{Sequential limit only.} Theorems~\ref{thm:edge-scale} and~\ref{thm:location} and Proposition~\ref{prop:p-er} hold in the sequential limit $N \to \infty$ (or $\Lambda \to \infty$) first, then $d \to \infty$. We do not prove a CLT or the existence of a variance limit $\lim_{N\to\infty}\Var(A_N)/N$ at any individual fixed $d > e$.
+\item \emph{No uniform diagonal regime.} Our error bounds at fixed $d$ are not uniform in $d$, so no theorem is asserted along a diagonal $d = d(N) \to \infty$.
+\item \emph{No explicit finite threshold for $d$.} The coarse location step in Section~\ref{sec:toolkit} requires $a^2/y \gg y^2/d$ with $a = g^{-32}$, hence $d \gg g^{67}$, so the constant ``sufficiently large $d$'' is astronomically large and outside the reach of direct simulation.
+\item \emph{Scope of fixed-$d$ statements.} In Theorem~\ref{thm:fixed-d}, parts~\textup{(a)} and~\textup{(b)} hold unconditionally for every fixed $d > 0$ along every sequence $\Lambda \to \infty$; part~\textup{(c)} holds along a logarithmic-density-one set $\mathcal{D}_1(d)$ of $\Lambda$; and part~\textup{(d)} establishes failure of $\Var(Q_1(s)) \to 0$ on a positive-measure subset of $[e, 19.37]$ and on average over $s \in [d/2, d]$ and logarithmically over $\Lambda$, rather than pointwise at every fixed $s > e$.
+\end{enumerate}
+
+\subsection{Proof overview and organization}\label{subsec:overview}
+
+The core proof of Theorem~\ref{thm:edge-scale} matches a sharp upper bound and a matching lower bound on $\Var(A_N)$ at scale $8 N g^2 / d^3$, which force exact $L^2$ cancellation in $\Var(A_N + \frac{4g}{d^2} E_N)$:
+\begin{itemize}[leftmargin=1.5em]
+\item \emph{Section~\ref{sec:toolkit}} builds the sparse geometry and smoothing toolkit: coarse location via entropy tensorization, overlap dichotomy, single-menu exterior exchange~\eqref{eq:exchange}, the deterministic batch-deletion estimate~\eqref{eq:batch}, and the shared-star interpolation derivative~\eqref{eq:D-deriv}--\eqref{eq:D-prime}. The key formula~\eqref{eq:D-prime} bounds the derivative of the joint success probability of a fresh vertex in two coupled graphs purely by $(p/q)\,\E[\ind_{\mathrm{both}}\,|B \cap B'|]$, avoiding any Bonferroni truncation. Combined with a correlated-sign cross-overlap exclusion, this immediately yields Proposition~\ref{prop:p-er}.
+\item \emph{Section~\ref{sec:location}} proves Theorem~\ref{thm:location}. Calling an independent set \emph{admissible} if every outside vertex has a neighbor inside it and any unique neighbor carries a smaller uniform tag, we evaluate the first moment of admissible $j$-sets and perform an edge-tilted weighted second moment at $j = \lfloor (\xi - w)L \rfloor$. The tilt $r = p(1 + (j/N)^2)$ cancels the linear overlap term at the typical overlap $\mu_0 = z^2/d$; careful decoupling of shared tags and row/column tests controls small overlaps to precision $O(g^6/d^3)$ per $L$, while a tag-free bipartite graph obstruction ($\ge 4vL/3$ edges) controls large overlaps. Amplifying the resulting lower bound against row-exposure concentration yields~\eqref{eq:loc-whp}.
+\item \emph{Section~\ref{sec:upper-edge}} converts Theorem~\ref{thm:location} and~\eqref{eq:D-prime} into the upper variance bound $8 N g^2 / d^3$ for $\Var(A_N)$. Writing $\Var F_0 = \sum_{k=0}^{N-1}(U_k(1) - U_k(0))$ for the smoothed observable $F_0$, an admissible-set pair count on two coupled graphs sharing $k \approx tN$ vertices shows that the overlap of their lexicographically first avoiding optima exceeds $(t + \varepsilon)y^2 L/d$ with probability $o_N(1)$. Integrating~\eqref{eq:D-prime} and integrating $t \in [0, 1]$ produces the exact factor $\frac{1}{2}\cdot 4 g^2 / d \cdot 4 / d^2 = 8 g^2 / d^3$.
+\item \emph{Section~\ref{sec:lower-edge}} proves the matching lower bound and completes Theorem~\ref{thm:edge-scale}. Interpolating two disjoint blocks into a combined graph yields the finite-size backbone superadditivity $H_{n+r} \ge H_n + H_r - O(d)$. Applying this with $r = \lfloor N^{1/3} \rfloor$ and using the batch slope bound to control vertex additions forces $\liminf_{N\to\infty} \E\binom{K}{2}/N^2 \ge (2 - o_d(1))g/d^2$ for the number $K$ of compulsory vertices. Since $\Cov(A_N, E_N) = -p\,\E\binom{K}{2}$ identically, expanding $\Var(A_N + \frac{4g}{d^2} E_N)$ yields $8 + 8 - 16 = 0$, giving~\eqref{eq:edge-proj}--\eqref{eq:seq-clt}, and a two-sided edge-coupling sandwich yields~\eqref{eq:gnm-bound}.
+\item \emph{Section~\ref{sec:fixed-d}} proves Theorem~\ref{thm:fixed-d} for fixed $d > 0$ in $\GPois(\Lambda, d/\Lambda)$.
+\item \emph{Section~\ref{sec:checks}} summarizes the companion finite-$N$ exact verification scripts and states the provenance and AI-assistance disclosure.
+\end{itemize}
+
+
+\section{Coarse geometry, batch deletion, and the shared-star derivative}\label{sec:toolkit}
+
+\subsection{Setup and error conventions}\label{subsec:setup}
+
+Throughout this section we fix $d > 0$ large and let $\Lambda \to \infty$ first, with
+\[
+p := \frac{d}{\Lambda}, \qquad q := 1 - p, \qquad L := \frac{\Lambda}{d}, \qquad g := \log d.
+\]
+Every random graph is induced from vertices carrying independent continuous $\mathrm{Uniform}[0, 1]$ tags and independent $\mathrm{Bernoulli}(p)$ pair indicators, including all pairs incident to any newly added vertices. We refer to such a tagged induced graph as a \emph{menu} and write $V$ for its independence number.
+
+We write $o_\Lambda(1)$ (or $o_N(1)$ when $\Lambda = N$) for quantities tending to $0$ as $\Lambda \to \infty$ at fixed $d$ and all previously fixed parameters, and $o_*(1)$ for quantities whose absolute value satisfies $\lim_{d\to\infty}\limsup_{\Lambda\to\infty} |\cdot| = 0$. Whenever we consider fixed vertex counts $n = \Lambda + O(\Lambda^{3/5})$, all estimates below are uniform for any fixed implied constant in the $O(\Lambda^{3/5})$ window; in particular, $n$ may be shifted by any bounded quantity depending on $d$.
+
+Recall $y = y(d) > 0$ from~\eqref{eq:y-def}, satisfying $y = 2g + O(\log g)$. Set
+\begin{equation}\label{eq:params}
+a := g^{-32}, \quad b := g^{-20}, \quad J := \lfloor yL \rfloor, \quad
+\Dloc := \lceil aL \rceil, \quad R_0 := \lceil bL \rceil, \quad H := g^6,
+\end{equation}
+and define
+\[
+Q_j := q^j, \qquad G := -\log\!\left(\frac{\Lambda Q_J}{J}\right), \qquad S_* := \frac{H}{G}, \qquad T := \left\lfloor \frac{H d}{y} \right\rfloor.
+\]
+Note that $T$ is a constant depending only on $d$. For $j = O_d(L)$ we have $\log Q_j = -j/L + O_d(1/\Lambda)$, and since $y/2 + \log y = 1 + g$,
+\[
+G = \frac{y}{2} + 1 + o_\Lambda(1) \sim g, \qquad \frac{d S_*}{T} = \frac{y}{G} + o_*(1) = 2 + o_*(1).
+\]
+For any family of sets $S_1, \dots, S_k$ measurable with respect to an existing graph, the exact conditional probability that a fresh vertex avoids all of them is $q^{|\bigcup_{i=1}^k S_i|}$. If all pairwise intersections satisfy $|S_i \cap S_{i'}| \le R_0$, then the ratio $q^{|\bigcup S_i|} / \prod_{i=1}^k Q_{|S_i|}$ lies in $[1, q^{-\binom{k}{2} R_0}]$, and deleting up to $5R_0$ vertices from each set enlarges the upper factor by at most $q^{-5kR_0}$.
+
+\subsection{Coarse location, overlap dichotomy, and exterior exchange}\label{subsec:coarse-geom}
+
+Call an independent set of size in $[J - 2\Dloc,\, J + 2\Dloc]$ a \emph{candidate}.
+
+\begin{lemma}[Coarse geometry and exterior exchange]\label{lem:coarse-geom}
+For all sufficiently large fixed $d$ and every $n = \Lambda + O(\Lambda^{3/5})$, each of the following events holds with failure probability exponentially small in $L$ as $\Lambda \to \infty$:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2em]
+\item \textup{(Coarse location.)} $|V - J| \le \Dloc$ in each marginal graph of size $n$.
+\item \textup{(Overlap dichotomy and union middle gap.)} Within one menu of size $n$, or across two menus of size $n$ sharing an arbitrary prescribed number of vertices with identical induced edges there and independent remaining edges, every pair of candidates is either \emph{far} (intersection at most $R_0$) or \emph{close} (each directed set difference has size at most $R_0$). In a union graph of $2\Lambda + O(\Lambda^{3/5})$ vertices with all pair bits independent, there is no pair of candidates whose intersection lies in $[J/4, 3J/4]$.
+\item \textup{(Single-menu exterior and exchange.)} Within one menu of size $n$, every candidate $B$ admits a subset $E_B \subseteq B$ (its \emph{exterior}) with $|B \setminus E_B| \le 5R_0$ such that any $v \in \{1, \dots, R_0\}$ vertices outside $B$ that each have at least one edge into $E_B$ collectively have strictly more than $2v$ neighbors in $E_B$. Consequently, for any close candidate $B'$ in the same menu, the number $w := |E_B \setminus B'|$ of exterior vertices missed by $B'$ satisfies
+\begin{equation}\label{eq:exchange}
+w \le 2(V - |B'|).
+\end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+We first compute expected counts at Poisson size $M \sim \mathrm{Poisson}(n)$ and edge probability $p = d/\Lambda$. Since $\E[(M)_j] = n^j$, the expected number of independent $j$-sets is $M_j := n^j q^{\binom{j}{2}} / j!$. Setting $z := j/L$, Stirling's formula with $O(\log(j+2))$ error yields uniformly on compact $z$-intervals
+\[
+\frac{1}{L}\log M_j = F(z) + o_\Lambda(1), \qquad F(z) := z\!\left(1 + g - \log z - \frac{z}{2}\right),
+\]
+with $0\log 0 = 0$. Ordered pairs of independent sets of sizes $j_1, j_2$ sharing $i$ vertices have Poisson expectation $M_{j_1} M_{j_2}\binom{j_1}{i}\binom{j_2}{i}/M_i$. For fixed menu sizes $n_1, n_2 \le n$ with prescribed sharing, the same formula with mean $n$ is an upper bound (each common slot has at most $n$ choices, and the remaining slots have at most $n$ choices each).
+
+\emph{Part~\textup{(1)}.} We have $F(y) = 0$ and $F'(y) = -1 - y/2 = -(1 + o_d(1))g$, so the first moment of independent $(J + \Dloc)$-sets decays exponentially in $L$, giving the upper tail of $V$. For the lower tail at fixed size $n$, put $j := \lfloor J - \Dloc/2 \rfloor$ and $z := j/L$. The fixed-size mean $N_j := \binom{n}{j} q^{\binom{j}{2}}$ satisfies $N_j / M_j = (n)_j / n^j \ge \exp(-O(j^2/n))$ because $j/n < 1/2$. Writing $B(z, u) := z\log z - u\log u - (z-u)\log(z-u)$ and summing over overlaps $i = uL \in \{0, \dots, j\}$, the log second-moment ratio divided by $L$ is at most
+\[
+O\!\left(\frac{y^2}{d}\right) + \max_{0 \le u \le z}\bigl\{2 B(z, u) - F(u)\bigr\} + o_\Lambda(1).
+\]
+There are $O_d(L)$ summands. For $0 < u \le 1$, $B(z, u) \le u\log(ez/u)$ gives $2B(z, u) - F(u) \le u\log(Cz^2/(du)) \le Cz^2/(ed)$. For $1 \le u \le 3z/4$, $F(u)/u \ge g/4 - O(\log g)$ dominates $2\log(ez/u)$. For $3z/4 \le u \le z$, $F'(u) = g - \log u - u \le -cg$ for an absolute constant $c > 0$; setting $v := z - u$, we obtain
+\[
+2B(z, u) - F(u) \le -F(z) + 2v\log(ez/v) - cgv \le -F(z) + 2ze^{-cg/2} < 0,
+\]
+since $F(z) \gtrsim ga$. Cauchy--Schwarz therefore yields $\Prob(V \ge j) \ge \exp\bigl[-L(O(y^2/d) + o_\Lambda(1))\bigr]$.
+
+To amplify this into an exponential lower tail, we prove self-bounding concentration directly via entropy tensorization. Order the $n$ vertices $1, \dots, n$ and group all edges incident to vertex $i$ from $\{1, \dots, i-1\}$ into an independent row $Y_i$. Let $V_i$ be the independence number after deleting vertex $i$; then $V_i$ does not depend on $Y_i$, $V - V_i \in \{0, 1\}$, and $\sum_{i=1}^n (V - V_i) \le V$ because every vertex with $V - V_i = 1$ lies in every maximum independent set. For any $Z > 0$, $\Ent(Z) := \E[Z\log Z] - \E[Z]\log\E[Z]$ satisfies the tensorization inequality $\Ent(Z) \le \sum_{i=1}^n \E[\Ent_i(Z)]$: splitting off one row gives $\Ent(Z) = \E[\Ent_n(Z)] + \Ent(\E_n[Z])$, and $\Ent(\E_n[Z]) \le \E[\Ent_{<n}(Z)]$ by convexity of $Z \mapsto \Ent(Z)$ (whose second variation $\E[h^2/Z] - (\E h)^2/\E Z$ is nonnegative), followed by induction. Applying $\Ent_i(Z) \le \E_i[Z\log(Z/c_i) - Z + c_i]$ (which holds for every $c_i > 0$ by minimizing over $c_i$) to $Z = e^{tV}$ and $c_i = e^{tV_i}$ yields, for $\psi(t) := \log \E[e^{tV}]$,
+\[
+t \psi'(t) - \psi(t) \le (t - 1 + e^{-t})\,\psi'(t).
+\]
+Hence $(1 - e^{-t})\psi'(t) \le \psi(t)$, so $\psi(t)/(e^t - 1)$ is nonincreasing on both $(-\infty, 0)$ and $(0, \infty)$ with limit $\E V$ at $t = 0$. Therefore $\psi(t) \le \E[V](e^t - 1)$ for all $t \in \R$. The upper tail and $V \le n$ imply $\E V \le 2J$. For $0 < x \le 4J$, optimizing at $|t| = x/(4J)$ and using $e^t - 1 - t \le t^2$ for $|t| \le 1$ gives
+\begin{equation}\label{eq:row-conc}
+\Prob(V - \E V \ge x) \le \exp\!\left(-\frac{x^2}{8J}\right), \qquad
+\Prob(V - \E V \le -x) \le \exp\!\left(-\frac{x^2}{8J}\right).
+\end{equation}
+At $x = \Dloc/4$, the exponent $x^2/(8J) \asymp L a^2 / y$ strictly dominates the existence cost $O(L y^2 / d)$ once $d \gg g^{67}$. Thus $\E V \ge j - \Dloc/4$, and applying~\eqref{eq:row-conc} again gives the exponential lower tail at $J - \Dloc$.
+
+\emph{Part~\textup{(2)}.} For a pair of candidates of sizes $j_1, j_2$ with intersection $i = uL$ violating the dichotomy, put $z := \max(j_1, j_2)/L$; both $u \ge b$ and $z - u \ge b$. By monotonicity of $B(z, u)$ in $z$, the log expected count divided by $L$ is at most $O(ga) + 2B(z, u) - F(u) + o_\Lambda(1)$. On $[b, 1]$ this saves at least $gu/2$; on $[1, 3z/4]$ at least $cgu$; and on $[3z/4, z - b]$ at least $cg(z - u)/2 - O(ga)$ since $\log(ez/b) = O(\log g)$. Each saving beats $O(ga)$ (as $gb = g^{-19} \gg ga = g^{-31}$) and polynomial counts of sizes. In the doubled union of size $2\Lambda + O(\Lambda^{3/5})$, overlaps $u \in [y/4, 3y/4]$ save $\Omega(gy)$ from $F(u)$ against $O(y)$ from $2B(z, u)$ and at most $2(z + o(1))\log 2$ from the doubled intensity.
+
+\emph{Part~\textup{(3)}.} Inside a single menu, given a candidate $B$, iteratively locate a subset of $1 \le v \le R_0$ vertices outside $B$ having at least one edge into the current subset $E \subseteq B$ and at most $2v$ total neighbors in $E$; mark those $v$ vertices as charged and remove their neighbors from $E$. Once charged, a vertex has no remaining neighbors in $E$ and cannot be charged again. If the total number of charged vertices ever reaches $R_0$, stop at the first crossing: the cumulative charged set has size $v \in [R_0, 2R_0]$ and its union of neighbors in $B$ has size at most $4R_0$. Enlarging that deleted pad to size $5R_0$, the expected number of candidates $B$ for which the procedure fails is at most
+\[
+\sum_{j = J - 2\Dloc}^{J + 2\Dloc} M_j \binom{j}{5R_0}
+\sum_{v = R_0}^{2R_0} \frac{(n Q_{j - 5R_0})^v}{v!}.
+\]
+The first factor has log cost $O(ga)L + o_\Lambda(L)$, and the pad choice costs $O(R_0 \log g)$. Moreover, $\log(en Q_{j - 5R_0}/v) \le -g + O(\log g) + o_\Lambda(1)$ (as $v \ge bL$ and $n Q_J \asymp L y e^{-G}$), giving exponential decay in $L$. Fix all exterior choices measurably via tags. Finally, if $B'$ is close to $B$ in the same menu, let $v$ be the number of vertices of $B' \setminus B$ having at least one edge into $E_B$. Since $B'$ is independent and $|B' \setminus B| \le R_0$, those $v$ vertices can only touch the $w$ vertices of $E_B \setminus B'$. By the exterior property, $2v \le w$ (strictly if $v \ge 1$). Replacing those $v$ vertices in $B'$ by the $w$ missed vertices of $E_B$ produces an independent set of size $|B'| + w - v \le V$, hence $w/2 \le w - v \le V - |B'|$, proving~\eqref{eq:exchange}.
+\end{proof}
+
+Observe that within a single menu, on the dichotomy event of Lemma~\ref{lem:coarse-geom}(2), two close links force overlap at least $J - 2\Dloc - 2R_0 > R_0$, so closeness is an equivalence relation on candidates, partitioning them into well-defined \emph{close classes}.
+
+\subsection{Deterministic batch deletion estimate}\label{subsec:batch}
+
+Fix $n = \Lambda + O(\Lambda^{3/5})$, and delete $T = \lfloor Hd/y \rfloor$ uniformly chosen vertices from a graph $X$ of size $n$ (with edge probability $p = d/\Lambda$). Write $\Delta := V(X) - V(X^-)$ for the resulting loss in independence number.
+
+\begin{lemma}[Deterministic batch estimate]\label{lem:batch}
+Uniformly over $n = \Lambda + O(\Lambda^{3/5})$,
+\begin{equation}\label{eq:batch}
+\E\!\left[\left(\frac{\Delta}{S_*} - 1\right)^2\right] = o_*(1), \qquad
+\frac{d S_*}{T} = 2 + o_*(1).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+For any fixed number $t$ of draws from $n$ vertices, sampling with replacement instead of without replacement changes event probabilities by at most $\binom{t}{2}/n = o_\Lambda(1)$. For a binomial variable $W \sim \mathrm{Bin}(N', r')$ with mean $\mu = N' r'$, $\E[u^W] \le e^{\mu(u-1)}$ for all $u > 0$; optimizing at $u = x/\mu$ gives $\Prob(W \le x) \le \exp(-\mu + x\log(e\mu/x))$ for $x < \mu$, and the same formula for $\Prob(W \ge x)$ when $x > \mu$. In particular, for $|x - \mu| \le \mu$, both tails are at most $\exp(-(x - \mu)^2/(3\mu))$.
+
+\emph{Lower loss.} Fix $\delta \in (0, 1/4)$ and $\eta_0 > 0$, and put $z_0 := (1 - \delta) S_*$. On the good geometry event of Lemma~\ref{lem:coarse-geom} for $X$, let $\nu$ be the conditional subprobability law (given $X$) of the lexicographically first maximum independent set $B^-$ of $X^-$ restricted to $\{\Delta \le z_0\}$, and let $p_X := \nu(\text{all}) = \Prob(\Delta \le z_0 \mid X)$. Since $\Dloc \to \infty$ while $T = O_d(1)$, every such $B^-$ is a candidate of $X$. For any close class $\cC$ of $X$ with anchor $B$ and exterior $E_B$, exchange~\eqref{eq:exchange} forces every $B^- \in \cC$ with $\Delta \le z_0$ to miss at most $2z_0$ vertices of $E_B$. All deleted vertices of $E_B$ are missed, so the number of deleted vertices in $E_B$ is at most $2z_0$. Its binomial comparison mean is
+\[
+\mu_E = \frac{T |E_B|}{n} = H\!\left(1 + O\!\left(\frac{a + b}{y} + \frac{1}{T}\right) + o_\Lambda(1)\right).
+\]
+Since $2z_0/H = O(1/g)$ has entropy cost $O((\log g)/g)$, the binomial lower tail yields
+\[
+\max_{\cC} \nu(\cC) \le \exp\!\bigl(-H(1 - o_*(1))\bigr) + o_\Lambda(1)
+\]
+uniformly over good $X$.
+
+Now independently add $t' := \lfloor g^4 d / y \rfloor$ fresh vertices to $X$. By exchangeability, the probability that the last vertex is deletion-pivotal at size $n + s$ is at most $\E[V]/(n + s) \le 2J/n$, so the unconditional expected gain from adding $t'$ vertices is at most $3g^4$ for large parameters. Set $k_0 := \lfloor (1 - \delta/2) S_* \rfloor \asymp g^5$ and $m_0 := \lfloor t'/k_0 \rfloor \asymp d/g^2$, and partition the first $k_0 m_0$ new vertices into $k_0$ groups of size $m_0$. The probability of any internal edge among these $k_0 m_0$ vertices is at most $\binom{k_0 m_0}{2} p = o_\Lambda(1)$. For each candidate $B$ of $X$, define
+\[
+Z_B := \frac{\#\{\text{choices of one vertex per group all avoiding } B\}}{(m_0 Q_{|B|})^{k_0}}.
+\]
+Conditional on $X$, $\E[Z_B \mid X] = 1$. For any two candidates $B, B'$, separating equal and unequal choices in each group gives
+\[
+\E[Z_B Z_{B'} \mid X] = \left(1 + \frac{q^{-|B \cap B'|} - 1}{m_0}\right)^{k_0}.
+\]
+For far pairs ($|B \cap B'| \le R_0$), this is at most $\exp(O(k_0 b / m_0) + o_\Lambda(1)) = 1 + o_*(1)$. For close pairs, using $Q_J^{-1} = e^G \Lambda/J$ and $1/m_0 = O(k_0 y / (g^4 d))$, its logarithm is at most $k_0 \log(1 + 1/(m_0 Q_{J + 2\Dloc})) \le k_0(G + O(\log g) + o_\Lambda(1)) = (1 - \delta/2 + o_*(1)) H$.
+
+On the event $\{p_X \ge \eta_0\}$, average $Z_B$ against the normalized probability measure $\nu / p_X$. The close-pair weight is at most $\max_\cC \nu(\cC) / p_X$, so the conditional variance of the average is at most $o_*(1) + \eta_0^{-1} e^{-\delta H/4}$. By Chebyshev's inequality, the average is strictly positive except with probability $o_*(1)$. Outside the $o_\Lambda(1)$ event of an internal edge among the $k_0 m_0$ new vertices, positivity produces a candidate $B^-$ of size at least $V(X) - z_0$ together with $k_0$ mutually non-adjacent new vertices avoiding $B^-$, forcing the gain of $X$ under adding $t'$ vertices to be at least $k_0 - z_0 \ge \delta S_*/3$. By Markov's inequality, that gain event has unconditional probability at most $3g^4 / (\delta S_*/3) = O(1/(\delta g))$. Thus $\Prob(\text{good } X,\, p_X \ge \eta_0) = o_*(1)$; sending $\eta_0 \downarrow 0$ gives $\Prob(\Delta \le (1-\delta)S_*) = o_*(1)$.
+
+\emph{Upper loss.} Keep $\delta \in (0, 1/4)$, put $h_0 := S_*/(1 - \delta)$, $w_0 := 2 h_0^{2/3}$, $I_0 := [h_0 - w_0, h_0 + w_0] \cap \Z$, and independently add $t'' := \lfloor h_0 d / y \rfloor$ fresh vertices to $X$, forming an enriched graph $X_{\mathrm{rich}}$. Select the lexicographically first maximum independent set $B_{\mathrm{rich}}$ of $X_{\mathrm{rich}}$ using tags alone (ignoring the old/new labels). Conditional on $X_{\mathrm{rich}}$ with its tags, the old/new split is a uniform $t''$-subset by exchangeability. Hence the number $\ell$ of vertices of $B_{\mathrm{rich}}$ in the new list has binomial comparison mean $t'' V(X_{\mathrm{rich}})/(n + t'')$, which lies within $h_0^{2/3}$ of $h_0$ on the coarse location event for $X_{\mathrm{rich}}$, with tail $\Prob(\ell \notin I_0) \le 2 e^{-h_0^{1/3}/12} + o_\Lambda(1)$. Project $B_{\mathrm{rich}}$ to $X$ by discarding its $\ell$ new vertices, keeping only realizations with $\ell \in I_0$ and both coarse location events. Conditional on $X$, this produces a subprobability law $\rho$ on candidates of $X$ of size at least $V(X) - \ell$, with total mass $P_0(X) \ge 1/2$ except on a set of bases $X$ of probability at most $4 e^{-h_0^{1/3}/12} + o_\Lambda(1)$ by Markov's inequality. Discard bases failing Lemma~\ref{lem:coarse-geom}.
+
+Fix an anchored close class $\cC$ of $X$ with exterior $E_B$ of size $j'$. By~\eqref{eq:exchange}, if $B_{\mathrm{rich}} \cap X \in \cC$, then the $\ell$ new vertices of $B_{\mathrm{rich}}$ collectively have at most $2\ell$ neighbors in $E_B$. Count \emph{all} $\ell$-subsets of the $t''$ new vertices satisfying this condition (no adaptive stopping rule is needed). For a fixed $\ell$-subset, the number of distinct vertices in $E_B$ hit by at least one edge from the $\ell$-subset is exactly $\mathrm{Bin}(j', 1 - q^\ell)$. Taking $\zeta := g^{-3}$ and applying Markov's inequality to $\zeta^{\#\{\text{hits}\}}$, the probability of at most $2\ell$ hits is at most
+\[
+\zeta^{-2\ell}\bigl(q^\ell + \zeta(1 - q^\ell)\bigr)^{j'}
+\le Q_J^\ell \exp\!\Bigl(\ell\bigl(6\log g + 2a + 5b + (y + 2a)\zeta + o_\Lambda(1)\bigr)\Bigr),
+\]
+using $q^{-\ell} - 1 = \ell/L + O_d(L^{-2})$ and $\log(1 + x) \le x$. Multiplying by $\binom{t''}{\ell} \le (e t''/\ell)^\ell$, summing over $\ell \in I_0$, and noting $t'' Q_J \le h_0 e^{-G}(1 + o_\Lambda(1))$ gives
+\[
+\max_{\cC} \rho(\cC) \le (2w_0 + 2)\exp\!\bigl(-(1 - o_*(1)) G h_0\bigr) = \exp\!\left(-\frac{1 - o_*(1)}{1 - \delta}\, H\right).
+\]
+
+Now independently delete the original batch of $T$ uniform vertices from $X$. A fixed $j$-subset survives with probability $P_j := (n - j)_T / (n)_T$. Averaging the normalized survival indicator $P_{|B|}^{-1}\,\ind\{B \text{ survives}\}$ against $\rho/P_0(X)$ yields conditional mean $1$, and for sizes $j, j'$ with overlap $i$, the product expectation is $P_{j + j' - i} / (P_j P_{j'})$. At draw $s \in \{0, \dots, T-1\}$ with denominator $u_s = n - s$, each ratio of factors equals
+\[
+1 + \frac{i/u_s - j j'/u_s^2}{(1 - j/u_s)(1 - j'/u_s)}.
+\]
+For far pairs ($i \le R_0$), the product is at most $\exp(O(Hb/y) + o_\Lambda(1)) = 1 + O(g^{-15}) + o_\Lambda(1)$. For close pairs, it is bounded by $1/P_{J + 2\Dloc} \le \exp(H(1 + O(a/y + y/d)) + o_\Lambda(1))$, while the close-pair weight is at most $2 \max_\cC \rho(\cC)$, whose exponent $-\frac{1 - o_*(1)}{1 - \delta} H$ strictly beats $+H$. Chebyshev's inequality therefore gives
+\[
+\Prob(\Delta > h_0 + w_0) \le O(g^{-15}) + O(e^{-c h_0^{1/3}}) + O(e^{-c_\delta H}) + o_\Lambda(1).
+\]
+
+Finally, on the coarse location event for $X$, $\Delta$ is bounded by the number of deleted vertices in one fixed maximum independent set, whose falling factorial moments of orders $1 \le i \le 4$ are at most $(2H)^i$; off location, $\Delta \le T$. Hence $\E[(\Delta/S_*)^4] = O(g^4) + o_\Lambda(1)$. Combining this fourth-moment control with the lower and upper tails via Cauchy--Schwarz and sending $\delta \downarrow 0$ last proves~\eqref{eq:batch}.
+\end{proof}
+
+\subsection{Smoothing, slope concentration, and the shared-star derivative}\label{subsec:smoothing}
+
+For any base graph $X$, write $K_j V(X)$ for the conditional expectation of $V$ after adding $j$ fresh vertices with independent edges of probability $p = d/\Lambda$. Define the smoothed observable and its expected add-one slope
+\begin{equation}\label{eq:F0-def}
+F_0(X) := \frac{1}{T}\sum_{j=0}^{T-1} K_j V(X), \qquad
+b_X := \E_W\!\left[F_0(X + W) - F_0(X)\right] = \frac{K_T V(X) - V(X)}{T},
+\end{equation}
+where the equality telescopes because independent arrivals are exchangeable. Clearly $0 \le F_0(X) - V(X) \le (T - 1)/2$ and $0 \le b_X \le 1$. Conditional on the enriched graph $X + T$ with its tags (forgetting which $T$ vertices were added), the $T$ added vertices form a uniform $T$-subset, so $V(X + T) - V(X)$ has the deletion-loss law of Lemma~\ref{lem:batch} at size $|X| + T$. By Jensen's inequality and~\eqref{eq:batch},
+\begin{equation}\label{eq:slope-conc}
+\E\!\left[(d b_X - 2)^2\right] = o_*(1)
+\end{equation}
+uniformly for fixed sizes $n = \Lambda + O(\Lambda^{3/5})$ (including $n - 1$) and for a Poisson base $M \sim \mathrm{Poisson}(\Lambda)$ (since $|M - \Lambda| \le \Lambda^{3/5}$ with probability $1 - o_\Lambda(1)$).
+
+For a Poisson base $\Pi \sim \GPois(\Lambda, p)$, couple two copies $(X, Y)$ at correlation $t \in [0, 1]$ by taking three independent vertex sets of Poisson counts with means $t\Lambda$, $(1-t)\Lambda$, $(1-t)\Lambda$ (common, private to $X$, private to $Y$), sampling independent $\mathrm{Bernoulli}(p)$ edges on the union, and restricting to $X$ and $Y$. Differentiating $\E[F_0(X) F_0(Y)]$ in $t$ via $\partial_\lambda \Prob(\mathrm{Pois}(\lambda) = k) = \Prob(\mathrm{Pois}(\lambda) = k - 1) - \Prob(\mathrm{Pois}(\lambda) = k)$ (with uniform convergence from polynomial growth of $F_0$ in total count), the single-copy terms from the common derivative cancel the private derivatives, while the common derivative adds one shared fresh vertex $W$ whose incident bits to common old vertices are identical on both sides and independent elsewhere. Integrating $t$ from $0$ to $1$ and shifting the Poisson count series yields the exact identities (with $p, T$ frozen):
+\begin{equation}\label{eq:var-pois}
+\frac{\Var(F_0)}{\Lambda} = \int_0^1 \E\!\left[\Delta_W F_0(X)\,\Delta_W F_0(Y)\right] dt, \qquad
+\Cov(F_0, M) = \Lambda\,\E[b_X].
+\end{equation}
+
+To analyze the integrand in~\eqref{eq:var-pois} (and its fixed-size counterpart in Section~\ref{sec:upper-edge}), expand the two differences $\Delta_W F_0(X)$ and $\Delta_W F_0(Y)$ using independent uniform enrichment lengths $J_1, J_2 \in \{0, \dots, T-1\}$ and independent enrichment data, producing enriched graphs $A$ and $A'$ that share the common old vertices of $X \cap Y$. On side $A$, the add-one indicator $f_A := \Delta_W V(A) \in \{0, 1\}$ equals $1$ if and only if the new star $W$ avoids at least one maximum independent set of $A$ (since deleting $W$ from an independent set of size $V(A) + 1$ yields a maximum independent set of $A$). The star bits from $W$ to the enrichments and private vertices are independent; for each common old vertex $i$, interpolate the pair of star bits $(s_i, s_i')$ with correlation $v \in [0, 1]$, taking a shared $\mathrm{Bernoulli}(p)$ bit with probability $v$ and two independent $\mathrm{Bernoulli}(p)$ bits with probability $1 - v$. Set $U(v) := \E[f_A f_{A'}]$ (averaged over all base, enrichment, and star randomness). Then $U(0) = \E[b_X b_Y]$, while $U(1) = \E[\Delta_W F_0(X)\,\Delta_W F_0(Y)]$.
+
+\begin{lemma}[Shared-star derivative and overlap bound]\label{lem:D-prime}
+For any coupling of $(A, A')$ sharing a subset of common vertices (at fixed or Poisson base counts) and any selection rule choosing, on the event $\{f_A = 1\}$ (respectively $\{f_{A'} = 1\}$), an avoided maximum independent set $B$ of $A$ (respectively $B'$ of $A'$) using only the data of its own side, we have for every $v \in [0, 1]$:
+\begin{equation}\label{eq:D-deriv}
+U'(v) = p q\, \E\!\left[\sum_{i \in \mathrm{common}} \ind\{i \text{ is pivotal on both stars}\}\right]
+\end{equation}
+and
+\begin{equation}\label{eq:D-prime}
+0 \le U'(v) \le \frac{p}{q}\,\E\!\left[\ind_{\{f_A = f_{A'} = 1\}}\,|B \cap B'|\right].
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+For a single common coordinate $i$, the pair $(s_i, s_i')$ has joint distribution $v\,\delta_{(s, s)} + (1-v)\,\mu_p \otimes \mu_p$, so differentiating $U(v)$ in $v$ at coordinate $i$ produces $\Cov_{\mu_p}(\partial_i f_A, \partial_i f_{A'}) = pq\,\E[\partial_i f_A \cdot \partial_i f_{A'}]$, where $\partial_i f_A := f_A|_{s_i = 0} - f_A|_{s_i = 1} \in \{0, 1\}$ is the indicator that coordinate $i$ is pivotal for $f_A$. Summing over common coordinates (integrable by the expected common count) proves~\eqref{eq:D-deriv}.
+
+The event $\{i \text{ is pivotal on both stars}\}$ depends only on the graphs, enrichments, and the star bits at coordinates $j \neq i$, so it is independent of the pair $(s_i, s_i')$. The probability that both bits at $i$ are absent is $\Prob(s_i = s_i' = 0) = vq + (1-v)q^2 = q^2 + vpq$. Whenever $i$ is doubly pivotal and $s_i = s_i' = 0$, both events $f_A = 1$ and $f_{A'} = 1$ occur, and \emph{every} avoided maximum independent set on side $A$ (respectively $A'$) must contain $i$ (otherwise setting $s_i = 1$ would still leave an avoided optimum). Thus $i \in B \cap B'$ for any side-measurable selection rule. Consequently,
+\begin{align*}
+U'(v)
+&= \frac{pq}{q^2 + vpq}\,\E\!\left[\sum_{i \in \mathrm{common}} \ind\{i \text{ doubly pivotal and } s_i = s_i' = 0\}\right] \\
+&\le \frac{p}{q + vp}\,\E\!\left[\ind_{\{f_A = f_{A'} = 1\}}\,|B \cap B'|\right]
+\le \frac{p}{q}\,\E\!\left[\ind_{\{f_A = f_{A'} = 1\}}\,|B \cap B'|\right],
+\end{align*}
+which proves~\eqref{eq:D-prime}.
+\end{proof}
+
+\subsection{Cross-overlap exclusion and proof of Proposition~\ref{prop:p-er}}\label{subsec:cross-overlap}
+
+We now show that for any interior overlap fraction $t \in (0, 1)$, the selected optima $B$ and $B'$ on two coupled sides are far ($|B \cap B'| \le R_0$) with probability $1 - o_\Lambda(1)$, uniformly in the star correlation $v$. We formulate the argument simultaneously for Poisson bases and for fixed-size bases of size $n$ sharing $k$ vertices, since Section~\ref{sec:upper-edge} uses the fixed-size version.
+
+\begin{lemma}[Cross-overlap exclusion]\label{lem:cross-overlap}
+For every sufficiently large fixed $d$ and every interior fraction $t \in (0, 1)$:
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em]
+\item Under the $t$-correlated Poisson base coupling of~\eqref{eq:var-pois}, uniformly in $v \in [0, 1]$, $\Prob(f_A = f_{A'} = 1,\, |B \cap B'| > R_0) = o_\Lambda(1)$.
+\item For two fixed-size bases of size $n = \Lambda + O(\Lambda^{3/5})$ sharing $k$ vertices with $k/n \to t$, uniformly in $v \in [0, 1]$, $\Prob(f_A = f_{A'} = 1,\, |B \cap B'| > R_0) = o_\Lambda(1)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Construct the two bases from a common unsigned vertex set (a $\mathrm{Poisson}(2\Lambda)$ set in case~\textup{(a)}, or a fixed set of $2n$ vertices in case~\textup{(b)}). Assign to each unsigned vertex an independent pair of signs $(\sigma_i, \tau_i) \in \{-1, +1\}^2$ with $\Prob(+, +) = \Prob(-, -) = t/2$ and $\Prob(+, -) = \Prob(-, +) = (1-t)/2$, so that $\sigma_i, \tau_i$ are fair signs with correlation $\rho := 2t - 1$. Let the first base consist of the vertices with $\sigma_i = +1$, and the second of those with $\tau_i = +1$. In case~\textup{(a)}, Poisson thinning yields the exact coupling in~\eqref{eq:var-pois}. In case~\textup{(b)}, set $t_n := k/n$ and condition on the four sign-pair counts equaling $(k, n-k, n-k, k)$ in the order $(+, +), (+, -), (-, +), (-, -)$. Because $(k, n-k, n-k, k)$ is the mean vector of this multinomial distribution, moving one unit from any count above its mean to one below increases the multinomial probability, so $(k, n-k, n-k, k)$ is a mode among at most $(2n + 1)^3$ outcomes and has probability at least $(2n + 1)^{-4}$. Conditional exchangeability gives the exact fixed-size coupling.
+
+Expose the entire unsigned data $\mathcal{U}$: the unsigned vertex set with its tags, all pair bits on the unsigned set, both enrichment lists with their lengths and edges, and a pair of $v$-correlated star bits at every unsigned vertex (plus private stars at enrichments). The signs $(\sigma, \tau)$ are independent of $\mathcal{U}$. Modify each side's selection rule to return nothing if its marginal coarse location fails or if $f_A = 0$ (respectively $f_{A'} = 0$).
+
+Condition on $\mathcal{U}$ satisfying the union middle-gap event of Lemma~\ref{lem:coarse-geom}(2) (no two candidates in the union have intersection in $[J/4, 3J/4]$). On this event, having intersection strictly exceeding $3J/4$ is an equivalence relation on candidates of the union: two links force endpoint intersection $> 3J/2 - (J + 2\Dloc) > J/4$, hence $> 3J/4$. Moreover, any close pair has overlap at least $J - 2\Dloc - R_0 > 3J/4$ and therefore lies in the same union equivalence class. Before revealing signs, choose one fixed anchor $M_r$ in each union equivalence class $\mathcal{C}_r$.
+
+If side $A$ selects an optimum $B \in \mathcal{C}_r$, then $|B \cap M_r| > 3J/4$. Every vertex in $B \cap M_r$ lies either among the $\sigma$-plus vertices of $M_r$ or in the enrichment of size at most $T$, so $M_r$ contains more than $3J/4 - T \ge 7J/10$ vertices with $\sigma_i = +1$ out of at most $J + 2\Dloc$ unsigned vertices. Under the fair-sign law, Hoeffding's inequality bounds the probability $p_r(\mathcal{U}) := \Prob_\sigma(B \in \mathcal{C}_r \mid \mathcal{U})$ by $e^{-cJ}$ for an absolute constant $c > 0$ (and likewise $p'_r(\mathcal{U}) \le e^{-cJ}$ for side $A'$). Because each side selects at most one set for every sign vector, $\sum_r p_r(\mathcal{U}) \le 1$ and $\sum_r p'_r(\mathcal{U}) \le 1$.
+
+We recall the two-function hypercontractive inequality of Bonami~\cite{Bonami1970} and Borell~\cite{Borell1982}: for independent fair sign pairs $(\sigma, \tau)$ of correlation $\rho$ and nonnegative functions $f, h$, writing $u := 1 + |\rho|$,
+\[
+\E[f(\sigma) h(\tau)] \le \|f\|_u \|h\|_u.
+\]
+For completeness: flipping $\tau$ if $\rho < 0$, for a single bit writing $f(\pm 1) = x \pm z$ and $h(\pm 1) = x' \pm z'$, Cauchy--Schwarz on $xx' + |\rho|zz'$ reduces the claim to $x^2 + (u-1)z^2 \le (\E|x \pm z|^u)^{2/u}$. For $1 < u < 2$, letting $S(z) := \E|x \pm z|^u$, differentiating twice away from $z = \pm x$ gives $(S^{2/u})'' \ge 2(u-1) S^{2/u - 1}\E|x \pm z|^{u-2} \ge 2(u-1)$ by Jensen's inequality for the negative power $(u-2)/u$; the first derivative is continuous across $z = \pm x$ when $x \neq 0$, the case $x = 0$ is immediate, and integrating from $z = 0$ by evenness proves the one-bit bound (with endpoints $u = 1, 2$ by independence and Cauchy--Schwarz). Conditioning on the last bit and inducting yields the general case.
+
+Applying this bound to the indicators of $\{B \in \mathcal{C}_r\}$ and $\{B' \in \mathcal{C}_r\}$ conditional on $\mathcal{U}$, we obtain
+\[
+\sum_r \Prob_{\sigma, \tau}(B, B' \in \mathcal{C}_r \mid \mathcal{U})
+\le \sum_r (p_r p'_r)^{1/u}
+\le e^{-cJ(2/u - 1)} \sqrt{\sum_r p_r \sum_r p'_r}
+\le e^{-cJ \min(t, 1-t)},
+\]
+since $2/u - 1 = (1 - |\rho|)/(1 + |\rho|) \ge \min(t, 1-t)$. Because $J = \Theta_d(\Lambda)$, this exponentially small probability absorbs the $(2n + 1)^4$ fixed-count conditioning factor in case~\textup{(b)} for each fixed interior $t \in (0, 1)$. Outside the $o_\Lambda(1)$ events of size-window violation, marginal location failure, or cross-dichotomy failure (Lemma~\ref{lem:coarse-geom}(2)), a pair with $|B \cap B'| > R_0$ must be close and hence in the same union class. This completes the proof.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:p-er}]
+In the Poisson model $\GPois(\Lambda, d/\Lambda)$, for each fixed interior $t \in (0, 1)$, Lemma~\ref{lem:D-prime} and Lemma~\ref{lem:cross-overlap}(a) give
+\[
+U'(v) \le \frac{p R_0}{q}\, U(v) + o_\Lambda(1),
+\]
+where the exception contribution is $o_\Lambda(1)$ by Cauchy--Schwarz because $p$ times the common Poisson vertex count has bounded second moment at fixed $d$. Multiplying by $e^{-v p R_0 / q}$ and integrating from $0$ to $1$ yields
+\[
+U(1) \le e^{p R_0 / q}\, U(0) + o_\Lambda(1) = e^{b + o_\Lambda(1)} \E[b_X b_Y] + o_\Lambda(1) \le e^{b + o_\Lambda(1)} \E[b_X^2] + o_\Lambda(1).
+\]
+Since $0 \le U(1) \le 1$, the positive part $(U(1) - e^b \E[b_X^2])_+$ integrates to $o_\Lambda(1)$ over $t \in (0, 1)$ by bounded convergence (no uniformity near $t = 0, 1$ is needed). Substituting into~\eqref{eq:var-pois} gives
+\[
+\frac{\Var(F_0)}{\Lambda} \le e^b\,\E[b_X^2] + o_\Lambda(1).
+\]
+Using $\Cov(F_0, M) = \Lambda\,\E[b_X]$ from~\eqref{eq:var-pois} and $\Var(M) = \Lambda$, we expand
+\[
+\frac{d^2}{\Lambda}\,\Var\!\left(F_0 - \frac{2}{d} M\right)
+\le e^b\,\E[(d b_X)^2] - 4\,\E[d b_X] + 4 + o_\Lambda(1)
+= (e^b - 1)\,\E[(d b_X)^2] + \E[(d b_X - 2)^2] + o_\Lambda(1).
+\]
+By~\eqref{eq:slope-conc} and $b = g^{-20} \to 0$, the sequential limsup is $0$. Since $|F_0 - V| \le T/2$, undoing the smoothing changes the normalized standard deviation by at most $d T / (2\sqrt{\Lambda}) = o_\Lambda(1)$, proving~\eqref{eq:p-er}.
+
+By the reverse triangle inequality,
+\[
+\left|\frac{d\,\SD(V)}{\sqrt{\Lambda}} - 2\right| \le \frac{d\,\SD(V - \frac{2}{d}M)}{\sqrt{\Lambda}},
+\]
+so both $d^2 \liminf_{\Lambda\to\infty}\Var(V)/\Lambda$ and $d^2 \limsup_{\Lambda\to\infty}\Var(V)/\Lambda$ tend to $4$ as $d \to \infty$. The normalized variable $Z_{\Lambda, d} := \frac{d}{2\sqrt{\Lambda}}(V - \E V)$ lies at $L^2$ distance $o_*(1)$ from $W_\Lambda := (M - \Lambda)/\sqrt{\Lambda}$. The characteristic function of $W_\Lambda$ equals $\exp\bigl(\Lambda(e^{iu/\sqrt{\Lambda}} - 1 - iu/\sqrt{\Lambda})\bigr)$, which converges to $e^{-u^2/2}$, so $W_\Lambda$ converges uniformly in CDF to $\Phi$. For any $\varepsilon > 0$ and $x \in \R$, Chebyshev's inequality gives
+\[
+\Prob(W_\Lambda \le x - \varepsilon) - \frac{\E[(Z_{\Lambda, d} - W_\Lambda)^2]}{\varepsilon^2}
+\le \Prob(Z_{\Lambda, d} \le x)
+\le \Prob(W_\Lambda \le x + \varepsilon) + \frac{\E[(Z_{\Lambda, d} - W_\Lambda)^2]}{\varepsilon^2}.
+\]
+Sending $\Lambda \to \infty$, then $d \to \infty$, and finally $\varepsilon \downarrow 0$ (using uniform continuity of $\Phi$) yields sequential Kolmogorov convergence, and replacing $2\sqrt{\Lambda}/d$ by $\sqrt{\Var(V)}$ follows from the variance endpoints.
+
+Finally, to deduce $\lim_{d\to\infty}\limsup_{N\to\infty}\frac{d^2}{N}\Var(A_N) = 0$ directly from~\eqref{eq:p-er}, take $\Lambda = N$ integral and couple $A_j := \alpha(G(j, d/N))$ on the first $j$ vertices of a single infinite graph with edge probability $p = d/N$, independently of $M \sim \mathrm{Poisson}(N)$. Set $c := \E[A_M - \frac{2}{d}M]$, $r_j := \E[(A_j - \frac{2}{d}j - c)^2]$, and $R := \E[r_M] = \Var(A_M - \frac{2}{d}M)$. For any $\varepsilon > 0$, each of the two intervals $[N - \varepsilon\sqrt{N}, N)$ and $(N, N + \varepsilon\sqrt{N}]$ has Poisson mass at least $b_\varepsilon := \frac{1}{2}(\Phi(\varepsilon) - \Phi(0)) > 0$ for all large $N$. Hence there exist integers $j_- < N < j_+$ in these intervals with $r_{j_\pm} \le R / b_\varepsilon$. By monotonicity of $j \mapsto A_j$,
+\[
+A_{j_-} - \frac{2}{d}j_- - c - \frac{2\varepsilon\sqrt{N}}{d}
+\le A_N - \frac{2}{d}N - c
+\le A_{j_+} - \frac{2}{d}j_+ - c + \frac{2\varepsilon\sqrt{N}}{d}.
+\]
+Taking $L^2$ norms gives $\frac{d}{\sqrt{N}}\SD(A_N) \le \sqrt{\frac{2 d^2 R}{N b_\varepsilon}} + 2\varepsilon$. Sending $N \to \infty$, then $d \to \infty$, then $\varepsilon \downarrow 0$ finishes the proof.
+\end{proof}
+
+
+\section{Admissible independent sets and sharp location}\label{sec:location}
+
+Throughout Sections~\ref{sec:location}--\ref{sec:lower-edge}, we work at fixed size $N$ (or $n = N + O_d(1)$) with $p = d/N$, $q = 1 - p$, $L = N/d$, $g = \log d$, keeping $y, a, b, J, \Dloc, R_0, H, G, S_*, T$ from Section~\ref{sec:toolkit} with $\Lambda = N$. Set $w := \sqrt{g}/d$. In this section we prove Theorem~\ref{thm:location}.
+
+\subsection{Local optimality, first moment, and upper bound}\label{subsec:admissible-first}
+
+Assign i.i.d.\ $\mathrm{Uniform}[0, 1]$ tags to the vertices.
+
+\begin{definition}[Admissible independent set]\label{def:admissible}
+An independent set $S$ of a tagged graph is \emph{admissible} if every vertex $v \notin S$ has at least one neighbor in $S$, and whenever $v \notin S$ has a unique neighbor $x \in S$, one has $\mathrm{tag}(x) < \mathrm{tag}(v)$.
+\end{definition}
+
+Every lexicographically first maximum independent set (ordered by increasing vertex tags) is admissible: if $v \notin S$ had no neighbor in $S$, then $S \cup \{v\}$ would be a larger independent set; if $v$ had a unique neighbor $x \in S$ with $\mathrm{tag}(x) > \mathrm{tag}(v)$, then $S' = (S \setminus \{x\}) \cup \{v\}$ would be a maximum independent set whose symmetric difference with $S$ has smallest tag at $v \in S' \setminus S$, making $S'$ lexicographically earlier than $S$.
+
+Recall $F_d(z)$, $C_d(z)$, and $B_d(z) = F_d(z) - C_d(z)$ from~\eqref{eq:rate-funcs}. For $z = y + o_d(1)$, using~\eqref{eq:y-def} we have $e^{-y} = y^2/(e^2 d^2)$,
+\[
+F_d(y) = -\frac{y^2}{2d} + O\!\left(\frac{y^3}{d^2}\right), \qquad
+C_d(y) = (d - y)\frac{y^2}{e^2 d^2}\!\left(1 + \frac{y}{2}\right)
+= \frac{y^2 + y^3/2}{e^2 d} + O\!\left(\frac{y^4}{d^2}\right),
+\]
+and $B_d'(z) = \log((d - z)/z) - z - C_d'(z) = -(1 + y/2) + o_d(1) = -(1 + o_d(1))g$. By the mean-value theorem, for all sufficiently large $d$, $B_d(z) = 0$ has a unique root $\xi = \xi(d)$ in $[y - K g^2/d,\, y + K g^2/d]$ (for a sufficiently large absolute constant $K$), satisfying~\eqref{eq:xi-asymp}.
+
+Consider $j = zL$ with $|z - y| \le 3a$ and an edge probability $r = p(1 + O(g^2/d^2))$. Conditional on the tags and on $S$ being independent, the outside vertices use disjoint sets of edges to $S$, so the probability that $S$ passes all outside admissibility tests is
+\begin{equation}\label{eq:PS-def}
+P_S(r) := \prod_{v \notin S}
+\Bigl[1 - (1 - r)^j - r(1 - r)^{j-1}\,\#\{x \in S : \mathrm{tag}(x) > \mathrm{tag}(v)\}\Bigr].
+\end{equation}
+Each individual outside failure probability is uniformly $O(g^3/d^2)$ (since $(1 - r)^j \asymp e^{-z} = O(g^2/d^2)$ and $jr(1-r)^{j-1} = O(g^3/d^2)$). Writing $\bar{P}_j(r) := \E_{\mathrm{tags}}[P_S(r)]$, we first establish its exponential rate.
+
+\begin{lemma}[Admissible pass rate]\label{lem:P-bar}
+Uniformly for $j = zL$ with $|z - y| \le 3a$ and $r = p(1 + O(g^2/d^2))$,
+\begin{equation}\label{eq:P-bar}
+\frac{1}{L}\log \bar{P}_j(r) = -C_d(z) + O\!\left(\frac{g^6}{d^2}\right) + o_N(1).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Write $Z_{\mathrm{tag}} := \log P_S(r)$. Expanding $\log(1 - \eta) = -\eta + O(\eta^2)$ for each $v \notin S$ incurs a quadratic error $O(g^6/d^4)$ per vertex, hence $O(g^6/d^3)$ after summing over $N - j$ vertices and dividing by $L$. Replacing $r$ by $p$ changes each factor's failure probability by $O(g^6/d^4) + o_N(1)$ (differentiating $(1-r)^j$ and $r(1-r)^{j-1}$ using $j|r-p| = O(g^3/d^2)$). Taking expectation over the tags gives $\E_{\mathrm{tags}}[\#\{x \in S : \mathrm{tag}(x) > \mathrm{tag}(v)\}] = j/2$, so
+\[
+\frac{1}{L}\E_{\mathrm{tags}}[Z_{\mathrm{tag}}] = -(d - z) e^{-z}\!\left(1 + \frac{z}{2}\right) + O\!\left(\frac{g^6}{d^3}\right) + o_N(1)
+= -C_d(z) + O\!\left(\frac{g^6}{d^3}\right) + o_N(1).
+\]
+To bound $\log \E_{\mathrm{tags}}[e^{Z_{\mathrm{tag}}}] - \E_{\mathrm{tags}}[Z_{\mathrm{tag}}]$, observe that changing one tag inside $S$ alters $Z_{\mathrm{tag}}$ by at most $c_{\mathrm{in}} = O(N r e^{-z}) = O(g^2/d)$, while changing one tag outside $S$ alters $Z_{\mathrm{tag}}$ by at most $c_{\mathrm{out}} = O(g^3/d^2)$. Revealing the $N$ tags one at a time, each conditional log-mgf increment is at most $c_i^2/8$ (since the second derivative of $\lambda \mapsto \log \E[e^{\lambda Y}]$ is a tilted variance, bounded by $c_i^2/4$ for any variable $Y$ supported in an interval of length $c_i$, and integrating twice from $0$ to $1$ gives $c_i^2/8$). Jensen's inequality gives the reverse bound with $0$. Summing over $j$ inside tags and $N - j$ outside tags and dividing by $L$ gives
+\[
+0 \le \frac{1}{L}\bigl(\log \bar{P}_j(r) - \E_{\mathrm{tags}}[Z_{\mathrm{tag}}]\bigr)
+\le O\!\left(\frac{j c_{\mathrm{in}}^2 + N c_{\mathrm{out}}^2}{L}\right)
+= O\!\left(\frac{g^5}{d^2} + \frac{g^6}{d^3}\right),
+\]
+proving~\eqref{eq:P-bar}.
+\end{proof}
+
+Since $\frac{1}{L}\log(\binom{N}{j} q^{\binom{j}{2}}) = F_d(z) + o_N(1)$, Lemma~\ref{lem:P-bar} shows that the expected number of admissible $j$-sets in $G(N, p)$ has log rate divided by $L$ equal to $B_d(z) + O(g^6/d^2) + o_N(1)$. By Lemma~\ref{lem:coarse-geom}(1), $V/L \in [y - a, y + a]$ with high probability. For $z \in [\xi + w, y + a]$, we have $B_d(z) \le -g w / 2 = -\frac{1}{2}g^{3/2}/d$, which dominates $O(g^6/d^2)$ for large $d$. Summing over $O_d(L)$ sizes proves the upper bound $\Prob(V/L > \xi + w) \to 0$ of Theorem~\ref{thm:location}. For shifted sizes $n = N + O_d(1)$ at the same edge probability $p = d/N$, replacing $d$ by $d_n := np = d + O_d(1/N)$ shifts all smooth rates near $\xi$ by $o_N(1)$, so the same proof applies verbatim.
+
+\subsection{Edge-tilted weighted second moment}\label{subsec:weighted-2nd}
+
+For the lower bound of Theorem~\ref{thm:location}, set
+\[
+j := \lfloor (\xi - w)L \rfloor, \qquad z := \frac{j}{L}, \qquad c := \frac{j}{N} = \frac{z}{d}, \qquad \mu_0 := \frac{z^2}{d}.
+\]
+Then $B_d(z) \ge (1 - o_d(1)) g w + o_N(1)$. Define the tilted edge probability $r := p(1 + c^2)$ (chosen so that conditioning on an independent $j$-set and tilting the remaining edges preserves the mean total edge count) and let $\ell(X_e)$ be the likelihood ratio of $\mathrm{Bernoulli}(r)$ against $\mathrm{Bernoulli}(p)$ on edge bit $X_e$, i.e., $\ell(1) = r/p$ and $\ell(0) = (1-r)/q$. Define the positive-weighted admissible count
+\[
+Z := \sum_{|S| = j} \ind\{S \text{ is admissible}\} \prod_{e \notin \binom{S}{2}} \ell(X_e).
+\]
+Each summand has expectation $q^{\binom{j}{2}} \bar{P}_j(r)$. Set $J_2 := \binom{j}{2}$, $I_2 := \binom{i}{2}$, $N_2 := \binom{N}{2}$, and $D_2 := \E[\ell(X_e)^2] = 1 + (r - p)^2/(pq)$. Separating pairs $(S, S')$ by their overlap $i = uL \in \{0, \dots, j\}$, the normalized second moment is
+\begin{equation}\label{eq:weighted-2nd}
+\frac{\E[Z^2]}{(\E Z)^2}
+= \sum_{i = 0}^j \Prob(|S \cap S'| = i)\,
+q^{-I_2} \left(\frac{1 - r}{q}\right)^{2(J_2 - I_2)}
+D_2^{N_2 - 2J_2 + I_2}\,
+\frac{P_{\mathrm{pair}}(i)}{\bar{P}_j(r)^2},
+\end{equation}
+where $S, S'$ in the initial factor are independent uniform $j$-subsets of $[N]$, and $P_{\mathrm{pair}}(i)$ is the probability that two fixed $j$-sets of overlap $i$ both pass their outside admissibility tests when all internal pairs of $S$ and $S'$ are absent, all other pairs are independent $\mathrm{Bernoulli}(r_2)$ with
+\[
+r_2 := \frac{r^2}{p D_2} = p\!\left(1 + O\!\left(\frac{g^2}{d^2}\right)\right),
+\]
+and all vertex tags are i.i.d.\ $\mathrm{Uniform}[0, 1]$. Indeed, pairs internal to both $S$ and $S'$ contribute factor $q$ (divided by $q^2$), pairs internal to one contribute $q \cdot (1-r)/q = 1 - r$ (divided by $q^2$), and all other pairs contribute $D_2$ with tilted bias $r_2$.
+
+Expanding $\log q = -p + O(p^2)$, $\log(1 - pc^2/q) = -pc^2 + O(p^2 c^2)$, and $\log(1 + pc^4/q) = pc^4 + O(p^2 c^4)$, and dividing by $L = 1/p$ (so $p/L = O_d(1/N) = o_N(1)$ and $d^2 c^4 = z^2 c^2 = \mu_0^2$), the log rate of the three edge factors in~\eqref{eq:weighted-2nd} is
+\begin{equation}\label{eq:edge-factors}
+\frac{u^2}{2} - (z^2 - u^2) c^2 + \frac{d^2 - 2z^2 + u^2}{2}\, c^4 + o_N(1)
+= \frac{u^2 - \mu_0^2}{2} + O\!\left(\frac{u^2 g^2}{d^2} + \frac{g^6}{d^4}\right) + o_N(1).
+\end{equation}
+The linear term in $u$ vanishes and the expression cancels at the typical overlap $u = \mu_0$.
+
+\subsection{Small overlap: matrix interpolation and tag decoupling}\label{subsec:small-overlap}
+
+In the small-overlap regime $0 \le u \le 1$, we bound the ratio $P_{\mathrm{pair}}(i)/\bar{P}_j(r)^2$ to precision $O(g^6/d^3)$ per $L$. Notice that substituting Lemma~\ref{lem:P-bar} separately into numerator and denominator would leave an $O(g^5/d^2)$ error, which would fail against the $L/d^2$ amplification exponent in Section~\ref{subsec:amplify}.
+
+\begin{lemma}[Small-overlap test comparison]\label{lem:small-overlap}
+For all sufficiently large $d$ and all $i = uL$ with $0 \le u \le 1$,
+\begin{equation}\label{eq:small-overlap}
+\frac{1}{L}\log\frac{P_{\mathrm{pair}}(i)}{\bar{P}_j(r)^2}
+\le C\!\left(\frac{g^6}{d^3} + \frac{u g^4}{d^2}\right) + o_N(1)
+\end{equation}
+for an absolute constant $C > 0$.
+\end{lemma}
+
+\begin{proof}
+We proceed in three steps, fixing the two $j$-sets $S, S'$ with $|S \cap S'| = i$ and setting $m_1 := j - i$.
+
+\emph{Step 1: Vertices outside $S \cup S'$.} Fix all vertex tags. For each $v \notin S \cup S'$, the admissibility tests for $S$ and $S'$ share only the $i$ edges from $v$ to $S \cap S'$. Failing both tests requires $v$ to have at most one edge into $S \setminus S'$ and at most one edge into $S' \setminus S$. Since these two sets are disjoint of size $m_1 = (z - u)L$, the joint failure probability is $O((1 + z)^2 e^{-2(z - u)}) = O(g^6/d^4)$ uniformly for $u \le 1$. Writing $1 - a_1 - a_2 + a_{12} \le (1 - a_1)(1 - a_2)\exp(O(a_{12}))$ for small $a_1, a_2$, the joint pass probability at $v$ is at most the product of the two marginal pass probabilities at bias $r_2$ times $\exp(O(g^6/d^4))$. Because distinct vertices outside $S \cup S'$ use disjoint edges from each other and from the bipartite graph between $S \setminus S'$ and $S' \setminus S$, multiplying over all $v \notin S \cup S'$ incurs total log cost $O(N g^6 / d^4) / L = O(g^6 / d^3)$.
+
+\emph{Step 2: Row/column interpolation on the $m_1 \times m_1$ difference matrix.} Still holding all vertex tags fixed, the remaining required tests are those at vertices $v \in S' \setminus S$ (tested against $S$) and vertices $w \in S \setminus S'$ (tested against $S'$). Since all edges to $S \cap S'$ are forced absent, these tests read only the $m_1 \times m_1$ $\mathrm{Bernoulli}(r_2)$ adjacency matrix between $S' \setminus S$ (rows) and $S \setminus S'$ (columns).
+
+Introduce two copies $M^{(1)}, M^{(2)} \in \{0, 1\}^{m_1 \times m_1}$ of this matrix, where row tests read only $M^{(1)}$ and column tests read only $M^{(2)}$. Interpolate the pairs $(M^{(1)}_{ab}, M^{(2)}_{ab})$ independently across cells $(a, b)$ with correlation $v \in [0, 1]$: with probability $v$ they share one $\mathrm{Bernoulli}(r_2)$ bit, and with probability $1 - v$ they are independent $\mathrm{Bernoulli}(r_2)$ bits. Let $P(v)$ be the probability that all $m_1$ row tests on $M^{(1)}$ and all $m_1$ column tests on $M^{(2)}$ pass; at $v = 1$ this is the coupled matrix probability, and at $v = 0$ the row and column tests are independent.
+
+Differentiating $P(v)$ at cell $(a, b)$ contributes $r_2(1 - r_2)$ times the probability that all other row and column tests pass and cell $(a, b)$ is pivotal for both row $a$ (in $M^{(1)}$) and column $b$ (in $M^{(2)}$). For cell $(a, b)$ to be pivotal, row $a$ must have at most one edge among its other $m_1 - 1$ entries in $M^{(1)}$, and column $b$ must have at most one edge among its other $m_1 - 1$ entries in $M^{(2)}$. These two low-count events depend on disjoint collections of cell indices (cells $(a, b')$ with $b' \neq b$ vs.\ cells $(a', b)$ with $a' \neq a$) and are therefore independent of each other, with product probability $O((1 + z)^2 e^{-2(z - u)}) = O(g^6/d^4)$. Moreover, every $v$-correlated $\mathrm{Bernoulli}(r_2)$ pair is an increasing function of two independent $\mathrm{Uniform}[0, 1]$ variables (generate the first bit from $U_1$, then threshold $U_2$ using its increasing conditional success probability). By Harris's inequality applied to the full collection of independent uniforms, the decreasing event that both designated low-count events occur has nonpositive covariance with the increasing event that all other tests pass. By the same positive association, the probability that all other tests pass is at most $P(v) / (\Prob(\text{row } a \text{ passes})\,\Prob(\text{col } b \text{ passes})) \le P(v) / (1 - O(g^3/d^2))^2$. Summing over all $m_1^2$ cells gives
+\[
+(\log P(v))' \le C m_1^2 r_2\,\frac{g^6}{d^4}.
+\]
+Integrating from $v = 0$ to $v = 1$ costs $O(m_1^2 p g^6 / (d^4 L)) = O(g^8/d^4)$ per $L$, which is strictly smaller than $O(g^6/d^3)$.
+
+At $v = 0$, the row and column tests factor into independent tests. Passing an admissibility test (at least two edges, or one edge to a smaller tag) is an increasing event in every incident edge bit. Restoring the $i$ missing potential edges to $S \cap S'$ for each vertex in $S' \setminus S$ or $S \setminus S'$ therefore only increases the pass probability; quantitatively, a change requires at most one existing edge into the difference and at least one restored edge into $S \cap S'$, independent events of product probability $O(u g^3/d^2)$ per vertex, costing $O(u g^4/d^2)$ per $L$ in total (and restoring is already valid as an upper bound without error). Finally, replacing $r_2$ by $r$ in all $2(N - j)$ marginal outside-test factors costs $O(g^6/d^3) + o_N(1)$ per $L$ by the single-factor derivative estimate in Lemma~\ref{lem:P-bar}.
+
+\emph{Step 3: Decoupling shared vertex tags.} Combining Steps~1 and~2 bounds $P_{\mathrm{pair}}(i)$ from above by
+\[
+\E_{\mathrm{tags}}\!\left[P_S(r) P_{S'}(r)\right] \exp\!\Bigl(L \cdot O\!\left(\frac{g^6}{d^3} + \frac{u g^4}{d^2}\right) + o_N(L)\Bigr),
+\]
+where both factors use the \emph{same} tags. We decouple the $N$ tags one coordinate at a time. For any two positive functions $f, h$ of a single random variable whose logarithms oscillate by at most $a_1, a_2$ respectively, bounding $\Cov(f, h)$ by the product of ranges gives
+\[
+\frac{\E[fh]}{\E[f]\,\E[h]}
+= 1 + \frac{\Cov(f, h)}{\E[f]\,\E[h]}
+\le 1 + \frac{(\max f - \min f)(\max h - \min h)}{\min f \cdot \min h}
+= 1 + (e^{a_1} - 1)(e^{a_2} - 1).
+\]
+Conditioning on all other tags and replacing each tag coordinate in turn by an independent copy for $P_{S'}(r)$, we classify the $N$ vertices into three types using the oscillations $c_{\mathrm{in}} = O(g^2/d)$ and $c_{\mathrm{out}} = O(g^3/d^2)$ from Lemma~\ref{lem:P-bar}:
+\begin{itemize}[leftmargin=1.5em]
+\item $i = uL$ vertices inside $S \cap S'$ (inside--inside): log cost $O(i c_{\mathrm{in}}^2)/L = O(u g^4 / d^2)$;
+\item $2m_1 \le 2j$ vertices in $S \triangle S'$ (inside--outside): log cost $O(j c_{\mathrm{in}} c_{\mathrm{out}})/L = O(g \cdot (g^2/d)(g^3/d^2)) = O(g^6/d^3)$;
+\item at most $N$ vertices outside $S \cup S'$ (outside--outside): log cost $O(N c_{\mathrm{out}}^2)/L = O(d(g^3/d^2)^2) = O(g^6/d^3)$.
+\end{itemize}
+Summing these three contributions yields~\eqref{eq:small-overlap}.
+\end{proof}
+
+To sum the small-overlap terms of~\eqref{eq:weighted-2nd}, note that for two independent uniform $j$-subsets of $[N]$, the overlap $I = |S \cap S'|$ is hypergeometric with mean $\mu_0 L = j^2/N$. We recall the elementary Cram\'er rate function $\cI(u; \mu) := u\log(u/\mu) - u + \mu$ (with $0\log 0 = 0$). For every $\theta \in \R$, the moment generating function satisfies $\E[e^{\theta I}] \le (1 + c(e^\theta - 1))^j \le \exp(\mu_0 L (e^\theta - 1))$: indeed, averaging the largest and smallest entries of a positive vector increases every elementary symmetric sum (as only their product changes at fixed sum), so the mean product of $j$ draws without replacement is at most the $j$-th power of the arithmetic mean. Optimizing over $\theta$ gives
+\[
+\frac{1}{L}\log \Prob(|S \cap S'| = uL) \le -\cI(u; \mu_0).
+\]
+For $0 \le u \le 10\mu_0$, $\partial_u^2 \cI(u; \mu_0) = 1/u \ge 1/(10\mu_0)$ yields $\cI(u; \mu_0) \ge (u - \mu_0)^2/(20\mu_0)$, whereas the positive part of $(u^2 - \mu_0^2)/2$ is at most $6\mu_0|u - \mu_0|$; maximizing the quadratic $6\mu_0 x - x^2/(20\mu_0)$ leaves $O(\mu_0^3) = O(g^6/d^3)$, and $u g^4/d^2 = O(\mu_0 g^4/d^2) = O(g^6/d^3)$. For $10\mu_0 \le u \le 1$, $\cI(u; \mu_0) \ge (\log 10 - 1) u$ strictly dominates $u^2/2 \le u/2$ and all $O(u g^2/d^2 + u g^4/d^2)$ error terms. Hence every small-overlap summand ($0 \le u \le 1$) has log rate at most $O(g^6/d^3) + o_N(1)$.
+
+\subsection{Middle overlap, large overlap, and amplification}\label{subsec:amplify}
+
+\emph{Middle overlap ($1 \le u \le 3z/4$).} Discard both outside tests in $P_{\mathrm{pair}}(i)$ (bounding $P_{\mathrm{pair}}(i) \le 1$). By Lemma~\ref{lem:P-bar}, the denominator $\bar{P}_j(r)^{-2}$ costs $O(g^3/d)$ per $L$. For $\Prob(|S \cap S'| = i) q^{-I_2}$, using $(N)_j/N^j \ge \exp(-O(j^2/N))$ in the denominator gives log rate at most $2B(z, u) - F(u) + O(g^2/d) + o_N(1)$, which saves $\Omega(g u)$ exactly as in Lemma~\ref{lem:coarse-geom}(1). The remaining terms in~\eqref{eq:edge-factors} cost $O(g^4/d^2)$. The total log rate is strictly negative.
+
+\emph{Large overlap ($3z/4 \le u \le z$).} Write $v := z - u \in [0, z/4]$. The combinatorial overlap factor is $\binom{j}{vL}\binom{N - j}{vL}/\binom{N}{j}$; combining with $u^2/2$ yields log rate at most
+\begin{equation}\label{eq:large-comb}
+-F_d(z) + v\log\!\left(\frac{e^2 z d}{v^2}\right) - zv + \frac{v^2}{2} + o_N(1).
+\end{equation}
+In $P_{\mathrm{pair}}(i)$, keep only side $S$'s outside admissibility tests at vertices outside $S \cup S'$. Conditional on tags, those tests omit at most $vL$ pass factors of $P_S(r_2)$, each uniformly at least $1 - O(g^3/d^2)$, so their probability averaged over tags is at most $\bar{P}_j(r_2)\exp(O(vL g^3/d^2))$.
+
+For the $vL \times vL$ bipartite graph $G_{\mathrm{diff}}$ between $S' \setminus S$ and $S \setminus S'$ (whose edges are independent $\mathrm{Bernoulli}(r_2)$ and disjoint from the edges tested above), replace the admissibility tests inside $S \triangle S'$ by the following \emph{tag-free necessary event}:
+\begin{quote}
+Every vertex of $G_{\mathrm{diff}}$ has degree at least $1$, and $G_{\mathrm{diff}}$ contains no isolated edge.
+\end{quote}
+Indeed, if $(x, y)$ were an isolated edge of $G_{\mathrm{diff}}$ with $x \in S \setminus S'$ and $y \in S' \setminus S$, then $x$ would be the unique neighbor of $y$ in $S$ (forcing $\mathrm{tag}(x) < \mathrm{tag}(y)$), while $y$ would be the unique neighbor of $x$ in $S'$ (forcing $\mathrm{tag}(y) < \mathrm{tag}(x)$), a contradiction. Because this necessary event makes no reference to vertex tags, it is \emph{independent} of the outside tests at vertices outside $S \cup S'$. Every connected component of such a bipartite graph has at least $s \ge 3$ vertices and hence at least $s - 1 \ge \frac{2}{3} s$ edges; summing over all $2vL$ vertices forces at least $M_{\mathrm{diff}} := \lceil 4vL/3 \rceil$ edges in $G_{\mathrm{diff}}$. For $v > 0$, counting $M_{\mathrm{diff}}$-edge subsets of the $(vL)^2$ possible pairs gives probability at most
+\[
+\min\!\left(1,\, \binom{(vL)^2}{M_{\mathrm{diff}}}\, r_2^{M_{\mathrm{diff}}}\right)
+\le \min\!\bigl(1,\, (C v)^{4vL/3}\bigr),
+\]
+using $r_2 L = (1 + o_d(1))$ (and at $v = 0$ the probability is $1$).
+
+Combining Lemma~\ref{lem:P-bar},~\eqref{eq:edge-factors},~\eqref{eq:large-comb}, and this bipartite bound gives a large-overlap log rate per $L$ of at most
+\[
+-B_d(z) + O\!\left(\frac{g^6}{d^2}\right) + o_N(1)
++ v\!\left[\log\!\left(\frac{e^2 z d e^{-z}}{v^2}\right) + \frac{v}{2} + O\!\left(\frac{g^3}{d^2}\right) + \frac{4}{3}\min(0, \log(Cv))\right].
+\]
+For $v \ge 1$, the bracket is strictly negative because $v/2 \le z/8$ while $z d e^{-z} = O(g^3/d)$. For $0 < v \le 1$, the bracket is at most $\log(C' g^3 / (d v^{2/3}))$; maximizing $v \mapsto v \log(K_0 v^{-2/3})$ yields $O(K_0^{3/2}) = O(g^{9/2}/d^{3/2})$. Since $B_d(z) \ge (1 - o_d(1)) g w = (1 - o_d(1)) g^{3/2}/d$, both $O(g^6/d^2)$ and $O(g^{9/2}/d^{3/2})$ are $o_d(g w)$. Thus every large-overlap summand (including the diagonal $v = 0$) has strictly negative log rate.
+
+\begin{proof}[Proof of Theorem~\ref{thm:location}]
+Summing the $j + 1 = O_d(L)$ terms of~\eqref{eq:weighted-2nd} yields
+\[
+\frac{\E[Z^2]}{(\E Z)^2} \le \exp\!\left(L\!\left(O\!\left(\frac{g^6}{d^3}\right) + o_N(1)\right)\right).
+\]
+By Cauchy--Schwarz,
+\[
+\Prob(V \ge j) \ge \Prob(Z > 0) \ge \frac{(\E Z)^2}{\E[Z^2]} \ge \exp\!\left(-L\!\left(C \frac{g^6}{d^3} + o_N(1)\right)\right).
+\]
+Meanwhile, applying the row-exposure concentration inequality~\eqref{eq:row-conc} at deviation $x = w L / 2$ yields an upper tail exponent
+\begin{equation}\label{eq:amp-compare}
+\frac{x^2}{8 J}
+= \frac{L w^2}{32 y} + o_N(L)
+= \frac{1 + o_d(1)}{64 d^2}\, L
+\quad \text{versus} \quad
+C \frac{g^6}{d^3}\, L.
+\end{equation}
+Because $\frac{1}{64 d^2} \gg C \frac{g^6}{d^3}$ for all sufficiently large $d$, we must have $\E V \ge j - wL/2$ for all large $N$. Applying~\eqref{eq:row-conc} once more at deviation $x = wL$ gives $\Prob(V < (\xi - 3w)L) \to 0$. Combined with the upper bound $\Prob(V > (\xi + w)L) \to 0$ from Section~\ref{subsec:admissible-first}, this establishes~\eqref{eq:loc-whp} and completes the proof of Theorem~\ref{thm:location}.
+\end{proof}
+
+
+\section{Fixed-size variance identity and upper edge constant}\label{sec:upper-edge}
+
+\subsection{Exact fixed-size variance identity}\label{subsec:fixed-var-id}
+
+Keep $F_0$ from~\eqref{eq:F0-def} on $N$ vertices at edge probability $p = d/N$. For $0 \le k \le N$, couple two copies $(G_1, G_2)$ of $G(N, p)$ by sharing exactly $k$ vertices and the induced edges among them, with all remaining edges independent, and put $C_k := \E[F_0(G_1) F_0(G_2)]$. Then $C_N - C_0 = \Var(F_0)$.
+
+To evaluate $C_{k+1} - C_k$, start with two coupled copies $(X, Y)$ of $G(N-1, p)$ sharing $k$ vertices, and add one fresh vertex $W$ to each side, coupling their star bits to the $k$ common vertices with correlation $v \in \{0, 1\}$ (and independent bits elsewhere). Write $U_k(v) := \E[f_A f_{A'}]$ for the corresponding enriched star-avoidance expectation of Section~\ref{subsec:smoothing}. At $v = 1$, the two graphs share $k + 1$ vertices, giving $\E[F_0(X + W) F_0(Y + W)] = C_{k+1}$. At $v = 0$, the two added vertices have completely independent incident edges, so identifying them by label makes no difference to the tag-invariant observable $F_0$ and gives $C_k$. Expanding $(F_0(X) + \Delta_W F_0(X))(F_0(Y) + \Delta_W F_0(Y))$ at $v = 1$ and $v = 0$ cancels the constant and single-increment terms (each depends on only one star and has identical marginals). Summing over $k = 0, \dots, N-1$ gives the exact identity
+\begin{equation}\label{eq:fixed-var-id}
+\Var(F_0) = \sum_{k=0}^{N-1} \bigl(U_k(1) - U_k(0)\bigr), \qquad
+U_k(0) \le \E[b_{N-1}^2], \qquad
+d^2\,\E[b_{N-1}^2] = 4 + o_*(1),
+\end{equation}
+where $b_{N-1}$ denotes $b_X$ at base size $N - 1$, and the last equality is~\eqref{eq:slope-conc}.
+
+\subsection{Sharp overlap exclusion and proof of the upper bound \texorpdfstring{$8$}{8}}\label{subsec:sharp-overlap}
+
+On the event $\{f_A = 1\}$ (respectively $\{f_{A'} = 1\}$), select $B$ (respectively $B'$) to be the lexicographically first avoided maximum independent set of $A$ (respectively $A'$) under i.i.d.\ $\mathrm{Uniform}[0, 1]$ tags.
+
+\begin{lemma}[Sharp overlap exclusion]\label{lem:sharp-overlap}
+For every fixed $\varepsilon > 0$, every sufficiently large fixed $d = d(\varepsilon)$, every interior $t \in (0, 1)$, and every sequence $k = k(N)$ with $k/(N - 1) \to t$, uniformly in the star correlation $v \in [0, 1]$,
+\begin{equation}\label{eq:sharp-overlap}
+\Prob\!\left(f_A = f_{A'} = 1,\; |B \cap B'| > (t + \varepsilon)\,\frac{y^2 L}{d}\right) = o_N(1).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Work conditional on the fixed enrichment lengths $J_1, J_2 \in \{0, \dots, T-1\}$, so the two enriched menus $A, A'$ have sizes $n_1, n_2 = N + O_d(1)$ sharing exactly $k$ vertices. By Theorem~\ref{thm:location}, the selected sizes satisfy $z_r := |B_r|/L \in [\xi - 3w, \xi + 3w]$ ($r = 1, 2$) with probability $1 - o_N(1)$. By Lemma~\ref{lem:cross-overlap}(b), $|B \cap B'| \le R_0$ on $\{f_A = f_{A'} = 1\}$ except with probability $o_N(1)$. It therefore remains to bound the probability that $A$ and $A'$ contain a pair of candidate sets $(S_1, S_2)$ of sizes $j_r = z_r L$ with $z_r \in [\xi - 3w, \xi + 3w]$ and overlap $i = uL \in [(t + \varepsilon)y^2 L/d,\, R_0]$ that can arise as lexicographically first avoided optima.
+
+Observe that if $S_1$ is the lexicographically first maximum independent set of $A$ avoiding the new vertex $W$, then $S_1$ satisfies the admissibility test of Definition~\ref{def:admissible} at every vertex $v \in V(A) \setminus S_1$ \emph{except possibly} at neighbors of $W$: if $v \notin S_1$ is not adjacent to $W$, then adding $v$ or swapping $v$ with its unique neighbor $x \in S_1$ still yields an independent set avoiding $W$. The number of neighbors of $W$ on each side has bounded mean $O(d)$, so by Markov's inequality at most $\lfloor N^{1/3} \rfloor$ vertices on each side are exempt, except on an event of probability $o_N(1)$.
+
+Take a union bound over all choices of $(S_1, S_2)$ with the prescribed sizes and overlap and all choices of at most $\lfloor N^{1/3} \rfloor$ exempt vertices on each side in the actual coupled pair $(A, A')$ (no independence between the selection and the edges is assumed). Choosing the exempt vertices costs at most $\binom{n_1}{\lfloor N^{1/3} \rfloor}\binom{n_2}{\lfloor N^{1/3} \rfloor} = \exp(o_N(L))$ at fixed $d$.
+
+Fix $(S_1, S_2)$ and the exempt sets, and discard the outside admissibility tests at every vertex of $S_1 \cup S_2$ and at the exempt vertices. Conditional on tags and on joint independence of $S_1$ and $S_2$ (which has probability $q^{\binom{j_1}{2} + \binom{j_2}{2} - \binom{i}{2}}$), tests at distinct remaining outside vertices use disjoint edge sets. At a common outside vertex, failing both tests requires at most one edge into each disjoint difference, probability $O(g^6/d^4)$ as in Step~1 of Lemma~\ref{lem:small-overlap}. Each omitted pass factor is uniformly at least $1 - O(g^3/d^2)$. Hence the conditional pass probability is at most
+\[
+P_{S_1}(p)\, P_{S_2}(p)\, \exp\!\left(O\!\left(\frac{N g^6}{d^4} + (j_1 + j_2 + 2 N^{1/3})\frac{g^3}{d^2}\right)\right).
+\]
+Averaging over the shared tags using the log-oscillation inequality of Lemma~\ref{lem:P-bar} applied to the sum $\log P_{S_1}(p) + \log P_{S_2}(p)$ (using $(c_1 + c_2)^2 \le 2(c_1^2 + c_2^2)$) costs $O(g^6/d^2)$ per $L$. Thus the expected number of valid pairs at sizes $j_1, j_2$ and overlap $i = uL$ has log rate per $L$ at most
+\begin{equation}\label{eq:pair-rate}
+B_d(z_1) + B_d(z_2) + \frac{u^2}{2} + O\!\left(\frac{g^6}{d^2}\right) + o_N(1) + \frac{1}{L}\log \Prob(I_{\mathrm{act}} = i),
+\end{equation}
+where $I_{\mathrm{act}}$ is the intersection size of independent uniform subsets of sizes $j_1, j_2$ in the actual two vertex sets $V(A), V(A')$ sharing $k$ vertices.
+
+The falling factorial moments of $I_{\mathrm{act}}$ are $\E[(I_{\mathrm{act}})_\ell] = \frac{(k)_\ell (j_1)_\ell (j_2)_\ell}{(n_1)_\ell (n_2)_\ell} \le \bigl(\frac{k j_1 j_2}{n_1 n_2}\bigr)^\ell$ for all feasible $\ell$ (and $0$ otherwise). Expanding $(1 + \lambda)^{I_{\mathrm{act}}}$ for $\lambda \ge 0$ yields $\E[(1 + \lambda)^{I_{\mathrm{act}}}] \le \exp(\lambda m_t L)$ with $m_t := \frac{k j_1 j_2}{n_1 n_2 L}$, and optimizing $\lambda$ gives $\frac{1}{L}\log \Prob(I_{\mathrm{act}} = uL) \le -\cI(u; m_t)$ for $u > m_t$.
+
+Fix $\varepsilon > 0$ first, then choose $d = d(\varepsilon)$ sufficiently large, and then $N$ large. Since $z_1/y, z_2/y \to 1$ as $d \to \infty$ and $k/(N-1) \to t$, we have $m_t \le (t + \varepsilon/2) y^2 / d$ uniformly over the allowed sizes. Putting $\rho := \frac{1 + \varepsilon/2}{1 + \varepsilon} \in (0, 1)$, for every $u \ge (t + \varepsilon) y^2/d$ we have $m_t / u \le \rho$ uniformly in $t \in [0, 1]$, and therefore
+\[
+\cI(u; m_t) = u\!\left(-\log\!\frac{m_t}{u} - 1 + \frac{m_t}{u}\right) \ge c_\varepsilon\, u,
+\qquad c_\varepsilon := -\log\rho - 1 + \rho > 0
+\]
+(with $m_t = 0$ giving $\Prob(I_{\mathrm{act}} = i) = 0$ directly). Since $u \ge \varepsilon y^2/d \asymp \varepsilon g^2 / d$, we have:
+\begin{itemize}[leftmargin=1.5em]
+\item $|B_d(z_1)| + |B_d(z_2)| = O(g w) = O(g^{3/2}/d) = o_d(g^2/d)$;
+\item $u^2/2 \le (b/2) u = o_d(1) u$;
+\item $O(g^6/d^2) = o_d(g^2/d)$.
+\end{itemize}
+Hence~\eqref{eq:pair-rate} is strictly negative uniformly over all allowed sizes and overlaps $u \in [(t+\varepsilon)y^2/d, b]$. Summing over polynomially many $(j_1, j_2, i)$ proves~\eqref{eq:sharp-overlap}.
+\end{proof}
+
+\begin{proposition}[Upper variance constant]\label{prop:upper-8}
+\begin{equation}\label{eq:upper-8}
+\limsup_{d \to \infty} \limsup_{N \to \infty}
+\frac{d^3}{N (\log d)^2}\,\Var(A_N) \le 8.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Fix $\varepsilon > 0$ and take $d = d(\varepsilon)$ sufficiently large. For $k = \lfloor Nt \rfloor$ with $t \in (0, 1)$, Lemma~\ref{lem:D-prime} and Lemma~\ref{lem:sharp-overlap} give (using $|B \cap B'| \le N + O_d(1)$ on the $o_N(1)$ exception)
+\[
+U_k'(v) \le \frac{(t + \varepsilon) y^2}{d q}\, U_k(v) + o_N(1).
+\]
+Integrating from $v = 0$ to $v = 1$ and using $U_k(0) \le \E[b_{N-1}^2]$ from~\eqref{eq:fixed-var-id} yields
+\[
+\limsup_{N \to \infty} \bigl(U_{\lfloor Nt \rfloor}(1) - U_{\lfloor Nt \rfloor}(0)\bigr)
+\le \bigl(e^{(t + \varepsilon) y^2 / d} - 1\bigr)\,\limsup_{N \to \infty} \E[b_{N-1}^2].
+\]
+Write $\Var(F_0)/N = \int_0^1 (U_{\lfloor Nt \rfloor}(1) - U_{\lfloor Nt \rfloor}(0))\,dt$. The integrand is bounded above by $1$, so reverse Fatou's lemma gives
+\[
+\limsup_{N \to \infty} \frac{\Var(F_0)}{N}
+\le \left(\int_0^1 \bigl(e^{(t + \varepsilon) y^2 / d} - 1\bigr)\,dt\right) \limsup_{N \to \infty} \E[b_{N-1}^2].
+\]
+As $d \to \infty$, we have $y^2/d \to 0$ and $y/g \to 2$, so the integral equals $(\frac{1}{2} + \varepsilon + o_d(1))\, 4 g^2 / d$, whereas $\limsup_{N\to\infty} d^2 \E[b_{N-1}^2] = 4 + o_d(1)$ by~\eqref{eq:fixed-var-id}. Since $|F_0 - A_N| \le T/2 = O_d(1)$, undoing the smoothing changes $\SD(A_N)/\sqrt{N}$ by $o_N(1)$. Sending $d \to \infty$ and then $\varepsilon \downarrow 0$ gives
+\[
+\limsup_{d \to \infty} \limsup_{N \to \infty} \frac{d^3}{N g^2}\,\Var(A_N)
+\le \left(\frac{1}{2} + \varepsilon\right) \cdot 4 \cdot 4 \;\xrightarrow{\;\varepsilon \downarrow 0\;}\; 8,
+\]
+proving~\eqref{eq:upper-8}.
+\end{proof}
+
+
+\section{Backbone superadditivity, edge projection, and proof of Theorem~\ref{thm:edge-scale}}\label{sec:lower-edge}
+
+\subsection{Backbone superadditivity and compulsory-pair lower bound}\label{subsec:backbone}
+
+For $n \ge 1$ and $x \in [0, 1)$, write $f(n, x) := \E[\alpha(G(n, x))]$ and $H_n := f(n, d/n)$. For any graph $G$, call a vertex \emph{compulsory} (or in the \emph{backbone}) if it belongs to every maximum independent set of $G$, and let $K(G)$ be the number of compulsory vertices.
+
+\begin{lemma}[Edge derivative and backbone superadditivity]\label{lem:backbone-superadd}
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em]
+\item For any graph model with independent edge indicators $X_e \sim \mathrm{Bernoulli}(p_e)$ ($p_e < 1$), writing $u, v$ for the endpoints of $e$,
+\begin{equation}\label{eq:edge-deriv}
+\frac{\partial}{\partial p_e}\,\E[\alpha(G)]
+= -\frac{\Prob(u, v \text{ are both compulsory in } G)}{1 - p_e}.
+\end{equation}
+\item For all integers $n, m \ge 2d$,
+\begin{equation}\label{eq:superadd}
+H_{n + m} \ge H_n + H_m - d.
+\end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\emph{Part~\textup{(a)}.} Conditioning on $X_e$ gives $\frac{\partial}{\partial p_e}\E[\alpha(G)] = \E[\alpha(G \cup \{e\}) - \alpha(G \setminus \{e\})]$. Adding edge $e = uv$ to $G \setminus \{e\}$ reduces the independence number by $1$ if and only if every maximum independent set of $G \setminus \{e\}$ contains both $u$ and $v$, and by $0$ otherwise. When $X_e = 1$, $u$ and $v$ are adjacent and cannot both be compulsory in $G$. Thus $\Prob(u, v \text{ both compulsory in } G) = (1 - p_e)\,\Prob(u, v \text{ both compulsory in } G \setminus \{e\})$, proving~\eqref{eq:edge-deriv}.
+
+\emph{Part~\textup{(b)}.} Set $s := n + m$ and partition $[s] = V_1 \sqcup V_2$ with $|V_1| = n$, $|V_2| = m$. For $\theta \in [0, 1]$, define the interpolated graph $G_\theta$ with independent edge probabilities
+\[
+p_{11}(\theta) = \frac{d}{n} + \theta\!\left(\frac{d}{s} - \frac{d}{n}\right), \quad
+p_{22}(\theta) = \frac{d}{m} + \theta\!\left(\frac{d}{s} - \frac{d}{m}\right), \quad
+p_{12}(\theta) = \theta\,\frac{d}{s}
+\]
+within $V_1$, within $V_2$, and between $V_1$ and $V_2$ respectively. Note that $p_{11}(\theta), p_{22}(\theta) \in [d/s, 1/2]$ and $p_{12}(\theta) \le d/s \le \min(p_{11}(\theta), p_{22}(\theta))$. Let $K_i$ be the number of compulsory vertices of $G_\theta$ lying in $V_i$ ($i = 1, 2$). By~\eqref{eq:edge-deriv} and the chain rule,
+\[
+\frac{d}{d\theta}\,\E[\alpha(G_\theta)]
+= \frac{d n m}{2 s}\,\E\!\left[
+\frac{K_1(K_1 - 1)}{n^2 (1 - p_{11}(\theta))}
++ \frac{K_2(K_2 - 1)}{m^2 (1 - p_{22}(\theta))}
+- \frac{2 K_1 K_2}{n m (1 - p_{12}(\theta))}
+\right].
+\]
+Because $1 - p_{11}(\theta) \le 1 - p_{12}(\theta)$ and $1 - p_{22}(\theta) \le 1 - p_{12}(\theta)$, the quadratic terms combine to at least $\frac{d n m}{2s}\,\E[(K_1/n - K_2/m)^2 / (1 - p_{12}(\theta))] \ge 0$. Since $K_1 \le n$, $K_2 \le m$, and $(1 - p_{ii}(\theta))^{-1} \le 2$, the negative diagonal terms have magnitude at most $\frac{d n m}{2s}\bigl(\frac{2}{n} + \frac{2}{m}\bigr) = d$. Integrating from $\theta = 0$ (where $G_0 \cong G(n, d/n) \sqcup G(m, d/m)$) to $\theta = 1$ (where $G_1 \cong G(s, d/s)$) proves~\eqref{eq:superadd}.
+\end{proof}
+
+Now define $B_N(x) := \E_x\!\left[\binom{K(G(N, x))}{2}\right]$. By~\eqref{eq:edge-deriv},
+\begin{equation}\label{eq:f-deriv-BN}
+\frac{\partial f}{\partial x}(N, x) = -\frac{B_N(x)}{1 - x}.
+\end{equation}
+
+\begin{lemma}[Compulsory-pair lower bound]\label{lem:BN-lower}
+For all sufficiently large fixed $d$,
+\begin{equation}\label{eq:BN-lower}
+\liminf_{N \to \infty} \frac{B_N(d/N)}{N^2} \ge \frac{y - a - 2 - o_d(1)}{d^2} = (2 - o_d(1))\,\frac{g}{d^2}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Set $r_N := \lfloor N^{1/3} \rfloor$ and $p' := d / (N + r_N)$. By~\eqref{eq:superadd},
+\begin{equation}\label{eq:26-split}
+H_{r_N} - d
+\le H_{N + r_N} - H_N
+= \bigl(f(N + r_N, p') - f(N, p')\bigr) + \bigl(f(N, p') - f(N, p)\bigr).
+\end{equation}
+For the first term on the right, divide the $r_N$ added vertices into $\lfloor r_N / T \rfloor$ consecutive blocks of size $T$ plus a remainder of fewer than $T$ vertices. With reference size $\Lambda = N + r_N$ (so $p' = d/\Lambda$), every intermediate graph size $N + s$ ($0 \le s \le r_N$) lies well inside the uniform window $\Lambda + O(\Lambda^{3/5})$, and the batch estimate~\eqref{eq:batch} applies uniformly to each of the $\lfloor r_N/T \rfloor$ blocks without accumulating relative error. Bounding the final incomplete block by $T$ gives
+\[
+f(N + r_N, p') - f(N, p') \le r_N\,\frac{2 + o_*(1)}{d} + T.
+\]
+On the left of~\eqref{eq:26-split}, Lemma~\ref{lem:coarse-geom}(1) applied at size $r_N \to \infty$ yields $H_{r_N}/r_N \ge (y - a + o_N(1))/d$.
+
+For the second term on the right of~\eqref{eq:26-split},~\eqref{eq:f-deriv-BN} gives
+\[
+f(N, p') - f(N, p) = \int_{p'}^p \frac{B_N(x)}{1 - x}\,dx.
+\]
+For every $x \in [p', p]$, the squared likelihood ratio of $G(N, x)$ against $G(N, p)$ has expectation
+\[
+\left(1 + \frac{(x - p)^2}{p q}\right)^{\binom{N}{2}}
+\le \exp\!\left(O\!\left(\frac{N^2 (p - p')^2}{p}\right)\right)
+= \exp\!\left(O_d\!\left(\frac{r_N^2}{N}\right)\right)
+= 1 + O_d(N^{-1/3}) = 1 + o_N(1),
+\]
+since $p - p' = d r_N / (N(N + r_N))$. Applying Cauchy--Schwarz to the centered likelihood ratio and the bounded statistic $\binom{K}{2}/N^2 \in [0, 1/2]$ yields $B_N(x) = B_N(p) + o_N(N^2)$ uniformly for $x \in [p', p]$. Dividing~\eqref{eq:26-split} by $r_N$ and noting $(p - p')/r_N = d/(N(N + r_N))$, we obtain
+\[
+\frac{y - a + o_N(1)}{d} - \frac{d}{r_N}
+\le \frac{2 + o_*(1)}{d} + \frac{T}{r_N} + \frac{d}{N(N + r_N)}\,\frac{B_N(p) + o_N(N^2)}{1 - p}.
+\]
+Sending $N \to \infty$ yields~\eqref{eq:BN-lower}.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:edge-scale}}\label{subsec:gnm-proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:edge-scale}]
+For $G(N, p)$ with $E_N \sim \mathrm{Bin}(\binom{N}{2}, p)$, summing the exact edge covariance over all $\binom{N}{2}$ independent $\mathrm{Bernoulli}(p)$ edges and invoking~\eqref{eq:f-deriv-BN} gives identically
+\begin{equation}\label{eq:exact-cov}
+\Cov(A_N, E_N) = p q\,\frac{\partial f}{\partial p}(N, p) = -p\, B_N(p), \qquad
+\Var(E_N) = \binom{N}{2} p q.
+\end{equation}
+Expanding the variance of the linear combination $A_N + \frac{4g}{d^2} E_N$, we obtain
+\[
+\frac{d^3}{N g^2}\,\Var\!\left(A_N + \frac{4g}{d^2}\, E_N\right)
+= \frac{d^3}{N g^2}\,\Var(A_N)
++ \frac{16}{N d}\,\Var(E_N)
+- \frac{8 d^2}{g}\,\frac{B_N(p)}{N^2}.
+\]
+Taking $\limsup_{N\to\infty}$ and then $\limsup_{d\to\infty}$: the first term is at most $8$ by Proposition~\ref{prop:upper-8}; the second term equals $16 \cdot \frac{N - 1}{2 N}(1 - d/N) \to 8$; and the third term is at most $-16$ by Lemma~\ref{lem:BN-lower}. Since variance is nonnegative, their sum vanishes in the sequential limsup, proving~\eqref{eq:edge-proj}.
+
+By the reverse triangle inequality for standard deviations,
+\[
+\left|\sqrt{\frac{d^3}{N g^2}\,\Var(A_N)} - \sqrt{\frac{16}{N d}\,\Var(E_N)}\right|
+\le \sqrt{\frac{d^3}{N g^2}\,\Var\!\left(A_N + \frac{4g}{d^2}\, E_N\right)},
+\]
+which gives~\eqref{eq:raw-var}. Next, set $Z_{N,d} := (A_N - \E A_N)/\sigma_{N,d}$ and $W_{N,d} := -\frac{4g}{d^2 \sigma_{N,d}}(E_N - \E E_N) = -\sqrt{\frac{2}{Nd}}(E_N - \E E_N)$. By~\eqref{eq:edge-proj}, $\E[(Z_{N,d} - W_{N,d})^2] = o_*(1)$. At fixed $d$, $E_N$ is a sum of $\binom{N}{2}$ i.i.d.\ $\mathrm{Bernoulli}(p)$ variables with $\Var(E_N) \sim Nd/2 \to \infty$; the summed third absolute moment of the standardized summands is at most $\Var(E_N)^{-1/2} \to 0$, so $W_{N,d}$ converges uniformly in CDF to $\Phi$ as $N \to \infty$. The same $\pm\varepsilon$ Chebyshev CDF sandwich as in Proposition~\ref{prop:p-er} yields~\eqref{eq:seq-clt}, and replacing $\sigma_{N,d}$ by $\sqrt{\Var(A_N)}$ follows immediately from~\eqref{eq:raw-var}.
+
+For part~\textup{(iv)}, let $m = \lfloor \binom{N}{2} d/N \rfloor$. Couple $G(N, \ell)$ for all $0 \le \ell \le \binom{N}{2}$ by choosing a uniform random permutation of all $\binom{N}{2}$ vertex pairs, independently of $E_N \sim \mathrm{Bin}(\binom{N}{2}, d/N)$, and letting $A^{(\ell)} := \alpha(G(N, \ell))$ be the independence number of the graph formed by the first $\ell$ pairs. Then $A^{(E_N)} \stackrel{d}{=} A_N$, and $\ell \mapsto A^{(\ell)}$ is nonincreasing. Set $c := \E[A_N + \frac{4g}{d^2} E_N]$, $r_\ell := \E[(A^{(\ell)} + \frac{4g}{d^2}\ell - c)^2]$, and $R := \E[r_{E_N}] = \Var(A_N + \frac{4g}{d^2} E_N)$. Fix $\varepsilon > 0$. By the binomial CLT, each of the intervals $[m - \varepsilon\sqrt{\Var E_N},\, m)$ and $(m,\, m + \varepsilon\sqrt{\Var E_N}]$ has binomial mass at least $b_\varepsilon := \frac{1}{2}(\Phi(\varepsilon) - \Phi(0)) > 0$ for all large $N$. Choose integers $j_- < m < j_+$ in these respective intervals with $r_{j_\pm} \le R / b_\varepsilon$. Because $\alpha$ is nonincreasing in the number of edges,
+\begin{equation}\label{eq:gnm-sandwich}
+A^{(j_+)} \le A^{(m)} \le A^{(j_-)}.
+\end{equation}
+Adding $\frac{4g}{d^2} m - c$ throughout and noting $|m - j_\pm| \le \varepsilon\sqrt{\Var E_N}$ gives
+\[
+\left|A^{(m)} + \frac{4g}{d^2} m - c\right|
+\le \max_{\pm} \left|A^{(j_\pm)} + \frac{4g}{d^2} j_\pm - c\right|
++ \frac{4g}{d^2}\,\varepsilon\sqrt{\Var E_N}.
+\]
+Taking $L^2$ norms and scaling by $\sqrt{d^3 / (N g^2)}$ yields
+\[
+\sqrt{\frac{d^3}{N g^2}\,\Var(A^{(m)})}
+\le \sqrt{\frac{2}{b_\varepsilon}\,\frac{d^3 R}{N g^2}} + 4\varepsilon\sqrt{\frac{\Var E_N}{N d}}.
+\]
+Sending $N \to \infty$, then $d \to \infty$, and finally $\varepsilon \downarrow 0$ proves~\eqref{eq:gnm-bound}.
+
+Finally, to substantiate Remark~\ref{rem:gnm-warning}: at any fixed $d > 0$, let $\mathcal{F}$ be the sigma-algebra generated by the graph $G(N, m)$ except that on every isolated $4$-vertex tree component $T$, only the vertex set $V(T)$ is revealed (not whether $T \cong K_{1,3}$ or $T \cong P_4$). Because both $K_{1,3}$ and $P_4$ have $4$ vertices and $3$ edges, conditional on $\mathcal{F}$ the isomorphism types of these $M_4$ components are independent, each taking $K_{1,3}$ with probability $4/16 = 1/4$ (contributing $3$ to $\alpha$) and $P_4$ with probability $12/16 = 3/4$ (contributing $2$ to $\alpha$). By the law of total variance, $\Var(\alpha(G(N, m))) \ge \E[\Var(\alpha \mid \mathcal{F})] = \frac{3}{16}\,\E[M_4] = \Theta_d(N)$ for every fixed $d > 0$.
+\end{proof}
+
+
+\section{Fixed-degree identities, variance brackets, self-averaging failure, and tree chaos}\label{sec:fixed-d}
+
+In this section we work at an arbitrary fixed $d > 0$ in the Poisson-size Erd\H{o}s--R\'enyi graph $\Pi \sim \GPois(\Lambda, p)$ with $p = d/\Lambda$ and $\Lambda > 2d$, and prove Theorem~\ref{thm:fixed-d}.
+
+\subsection{Adjacent second-difference identity and exact \texorpdfstring{$(M, \eE)$}{(M, E-tilde)} projection}\label{subsec:n1}
+
+\begin{lemma}[Deterministic adjacent second difference]\label{lem:adj-d2}
+Let $G$ be any finite simple graph and let $X, Y$ be two fresh vertices added to $G$ with an edge $XY$ between them (and arbitrary edges to $V(G)$). Writing $\Delta_X := \alpha(G + X) - \alpha(G) \in \{0, 1\}$ and $\Delta_Y := \alpha(G + Y) - \alpha(G) \in \{0, 1\}$, we have identically
+\begin{gather*}
+\alpha(G + X + Y) = \max\bigl(\alpha(G + X),\, \alpha(G + Y)\bigr), \\
+D_{X,Y}^2 \alpha(G) := \alpha(G + X + Y) - \alpha(G + X) - \alpha(G + Y) + \alpha(G) = -\Delta_X \Delta_Y.
+\end{gather*}
+\end{lemma}
+
+\begin{proof}
+Because $XY$ is an edge, no independent set of $G + X + Y$ contains both $X$ and $Y$; every independent set therefore lies in $G + X$ or in $G + Y$, giving the first equality. For $\Delta_X, \Delta_Y \in \{0, 1\}$, $\max(\Delta_X, \Delta_Y) - \Delta_X - \Delta_Y = -\Delta_X \Delta_Y$ identically.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:fixed-d}\textup{(a)}]
+Let $M \sim \mathrm{Poisson}(\Lambda)$, $E = |E(\Pi)|$, and $\eE = E - d M$. Since $\E[E \mid M] = p\binom{M}{2}$ and $\Cov(M, \binom{M}{2}) = \Lambda^2$,
+\[
+\Cov(M, \eE) = p\Lambda^2 - d\Lambda = 0,
+\]
+and by the law of total variance, noting that $h(M) := (M - \Lambda)^2 - M$ is the degree-$2$ Charlier polynomial with $\Var(h(M)) = 2\Lambda^2$,
+\[
+\Var(\eE) = \E\!\left[\binom{M}{2} p(1 - p)\right] + \Var\!\left(\frac{p}{2}\, h(M)\right)
+= \frac{\Lambda d}{2}(1 - p) + \frac{d^2}{2}.
+\]
+Applying Mecke's formula to $\E[\alpha(\Pi) E]$ (weighting each ordered pair of distinct vertices $(X, Y)$ connected by an edge $\xi_{XY} = 1$) and $\E[\alpha(\Pi) M]$ yields, by Lemma~\ref{lem:adj-d2},
+\[
+\Cov(\alpha(\Pi), \eE)
+= \frac{\Lambda^2 p}{2}\,\E\!\left[D_{X,Y}^2 \alpha(\Pi) \mid \xi_{XY} = 1\right]
+= -\frac{\Lambda d}{2}\,\E\!\left[\Delta_X \alpha(\Pi)\,\Delta_Y \alpha(\Pi)\right]
+= -\frac{\Lambda d}{2}\,\E\!\left[Q_1(\Pi)^2\right],
+\]
+because $\xi_{XY}$ is independent of $(\Pi, \Delta_X, \Delta_Y)$ and $\Delta_X, \Delta_Y$ are conditionally i.i.d.\ given $\Pi$.
+
+On the other hand, conditioning on $M$ and applying exact Margulis--Russo differentiation to $G(M, p)$ gives $\Cov(\alpha, E \mid M) = p(1 - p)\,\frac{\partial}{\partial p}\E[\alpha(G(M, p))]$, so by the law of total covariance,
+\[
+\Cov(\alpha(\Pi), \eE) = p(1 - p)\,\frac{\partial F}{\partial p}(\Lambda, p)
++ \Cov\!\left(\E[\alpha \mid M],\, \frac{p}{2}\, h(M)\right).
+\]
+Because $M \mapsto \E[\alpha \mid M]$ is $1$-Lipschitz, the Poisson Poincar\'e inequality gives $\Var(\E[\alpha \mid M]) \le \Lambda$; Cauchy--Schwarz bounds the second term in absolute value by $\frac{p}{2}\sqrt{\Lambda}\sqrt{2\Lambda^2} = \frac{d}{\sqrt{2}}\sqrt{\Lambda}$. Comparing the two expressions for $\Cov(\alpha(\Pi), \eE)$ yields
+\[
+-\frac{2(1 - p)}{\Lambda^2}\,\frac{\partial F}{\partial p}(\Lambda, p)
+= \E\!\left[Q_1(\Pi)^2\right] + O\!\left(\frac{1}{\sqrt{\Lambda}}\right).
+\]
+Since $H(\Lambda) = F(\Lambda, d/\Lambda)$ and $\frac{\partial F}{\partial \Lambda}(\Lambda, p) = m(\Lambda, p)$ by Poisson series differentiation, the chain rule gives~\eqref{eq:n1-cov}.
+
+Next, we prove Poisson superadditivity $H(\Lambda_1 + \Lambda_2) \ge H(\Lambda_1) + H(\Lambda_2) - O(d)$ for $\Lambda_1, \Lambda_2 \ge 2d$, using the backbone densities $K_i/\Lambda_i$ (as in Lemma~\ref{lem:backbone-superadd}(b)). Put $\Lambda := \Lambda_1 + \Lambda_2$, take independent vertex sets $V_1, V_2$ of sizes $M_1 \sim \mathrm{Poisson}(\Lambda_1)$ and $M_2 \sim \mathrm{Poisson}(\Lambda_2)$, and interpolate $\theta \in [0, 1]$ with independent edge probabilities
+\[
+p_{11}(\theta) = \frac{d}{\Lambda_1}\!\left(1 - \theta\frac{\Lambda_2}{\Lambda}\right), \qquad
+p_{22}(\theta) = \frac{d}{\Lambda_2}\!\left(1 - \theta\frac{\Lambda_1}{\Lambda}\right), \qquad
+p_{12}(\theta) = \theta\frac{d}{\Lambda}.
+\]
+Conditioning on $(M_1, M_2)$, applying~\eqref{eq:edge-deriv} to every pair of vertices, and letting $K_i$ be the number of compulsory vertices in $V_i$, we obtain
+\[
+\frac{d}{d\theta}\,\E[\alpha(G_\theta)]
+= \frac{d \Lambda_1 \Lambda_2}{2\Lambda}\,\E\!\left[
+\frac{K_1(K_1 - 1)}{\Lambda_1^2 (1 - p_{11}(\theta))}
++ \frac{K_2(K_2 - 1)}{\Lambda_2^2 (1 - p_{22}(\theta))}
+- \frac{2 K_1 K_2}{\Lambda_1 \Lambda_2 (1 - p_{12}(\theta))}
+\right].
+\]
+Since $p_{11}(\theta), p_{22}(\theta) \ge d/\Lambda \ge p_{12}(\theta)$, the quadratic part is at least $\frac{d\Lambda_1\Lambda_2}{2\Lambda}\,\E[(K_1/\Lambda_1 - K_2/\Lambda_2)^2 / (1 - p_{12}(\theta))] \ge 0$, while the diagonal correction has magnitude at most $\frac{d\Lambda_1\Lambda_2}{2\Lambda}\bigl(\frac{2\E[M_1]}{\Lambda_1^2} + \frac{2\E[M_2]}{\Lambda_2^2}\bigr) = d$. Integrating over $\theta \in [0, 1]$ yields $H(\Lambda_1 + \Lambda_2) \ge H(\Lambda_1) + H(\Lambda_2) - d$, so $I(d) = \lim_{\Lambda\to\infty} H(\Lambda)/\Lambda$ exists by Fekete's lemma.
+
+Finally, for $|s - \Lambda| \le \varepsilon\sqrt{\Lambda}$, we evaluate the exact Kullback--Leibler divergence between $\GPois(s, d/s)$ and $\GPois(\Lambda, d/\Lambda)$. Conditioning on $M$, the Poisson vertex-count KL divergence equals $s\log(s/\Lambda) - s + \Lambda = \frac{(s - \Lambda)^2}{2\Lambda} + O(\Lambda^{-1/2})$. Given $M$, the conditional edge-count KL divergence equals
+\[
+\binom{M}{2}\,\dKL\bigl(\mathrm{Bern}(d/s) \,\|\, \mathrm{Bern}(d/\Lambda)\bigr)
+= \binom{M}{2}\!\left(\frac{d(s - \Lambda)^2}{2\Lambda^3} + O(\Lambda^{-5/2})\right),
+\]
+whose expectation under $M \sim \mathrm{Poisson}(s)$ is $\frac{d}{4}\frac{(s-\Lambda)^2}{\Lambda} + O(\Lambda^{-1/2})$. Summing gives
+\[
+\dKL\bigl(\GPois(s, d/s) \,\|\, \GPois(\Lambda, d/\Lambda)\bigr)
+= \left(1 + \frac{d}{2}\right)\frac{(s - \Lambda)^2}{2\Lambda} + O(\Lambda^{-1/2}),
+\]
+so Pinsker's inequality yields $\dTV(\GPois(s, d/s), \GPois(\Lambda, d/\Lambda)) \le \frac{\sqrt{1 + d/2}}{2}\frac{|s - \Lambda|}{\sqrt{\Lambda}} + o(1)$. Because $Q_1, Q_1^2 \in [0, 1]$,~\eqref{eq:n1-cov} implies $|H'(s) - H'(\Lambda)| \le C_d \varepsilon + o(1)$ uniformly on $[\Lambda, \Lambda + \varepsilon\sqrt{\Lambda}]$. Integrating $H'$ over $[\Lambda, \Lambda + \varepsilon\sqrt{\Lambda}]$ and invoking superadditivity gives
+\[
+H'(\Lambda) + O_d(\varepsilon) + o(1)
+= \frac{H(\Lambda + \varepsilon\sqrt{\Lambda}) - H(\Lambda)}{\varepsilon\sqrt{\Lambda}}
+\ge \frac{H(\varepsilon\sqrt{\Lambda}) - d}{\varepsilon\sqrt{\Lambda}}
+\longrightarrow I(d)
+\]
+as $\Lambda \to \infty$. Sending $\Lambda \to \infty$ and then $\varepsilon \downarrow 0$ yields $\liminf_{\Lambda\to\infty} H'(\Lambda) \ge I(d)$, which by~\eqref{eq:n1-cov} proves~\eqref{eq:n1-liminf}.
+\end{proof}
+
+\subsection{Unconditional lower bound and logarithmic-density-one upper bound}\label{subsec:n2-n3}
+
+\begin{proof}[Proof of Theorem~\ref{thm:fixed-d}\textup{(b)} and \textup{(c)}]
+\emph{Part~\textup{(b)}.} Because $\Cov(M, \eE) = 0$, orthogonally projecting $\alpha(\Pi)$ onto $\mathrm{span}\{M, \eE\}$ and substituting~\eqref{eq:n1-cov} gives
+\[
+\frac{\Var(\alpha(\Pi))}{\Lambda}
+\ge \frac{\Cov(\alpha, M)^2}{\Lambda \Var(M)} + \frac{\Cov(\alpha, \eE)^2}{\Lambda \Var(\eE)}
+= m(\Lambda, d/\Lambda)^2 + \frac{d}{2(1 - d/\Lambda) + O(d/\Lambda)}\,\bigl(\E[Q_1(\Pi)^2]\bigr)^2.
+\]
+Setting $x_\Lambda := m(\Lambda, d/\Lambda)$ and $y_\Lambda := \frac{d}{2}\E[Q_1(\Pi)^2]$, Cauchy--Schwarz gives $x_\Lambda^2 + \frac{2}{d} y_\Lambda^2 \ge \frac{(x_\Lambda + y_\Lambda)^2}{1 + d/2} = \frac{2(x_\Lambda + y_\Lambda)^2}{d + 2}$. Taking $\liminf_{\Lambda\to\infty}$ and applying~\eqref{eq:n1-liminf} proves~\eqref{eq:n2-lower}. The large-$d$ asymptotics $(8 + o_d(1))(\log d)^2/d^3$ follow from Frieze's estimate $I(d) = (2\log d - 2\log\log d + 2 - 2\log 2 + o_d(1))/d$, while the elementary greedy bound $I(d) \ge \frac{\log(1 + d)}{d}$ gives $\frac{2\log^2(1+d)}{d^2(d+2)}$ for all $d > 0$.
+
+\emph{Part~\textup{(c)}.} We first establish the Poisson-chaos chord inequality
+\begin{equation}\label{eq:chord}
+\frac{\Var(\alpha(\Pi))}{\Lambda}
+= \int_0^1 \sum_{k=1}^\infty c_{k-1}(\Lambda)\, t^{k-1}\,dt
+\le \frac{m(\Lambda, p) + m(\Lambda, p)^2}{2},
+\end{equation}
+with $c_{k-1}(\Lambda) \ge 0$, $c_0(\Lambda) = m(\Lambda, p)^2$, and $\sum_{k=1}^\infty c_{k-1}(\Lambda) = m(\Lambda, p)$. Fix $\Lambda > 0$ and $p \in [0, 1]$, and approximate $\Pi$ by a Poisson point process $\Pi_R$ on a finite site set $\{1, \dots, R\}$ with intensity $\Lambda/R$ per site, coupled to an independent finite array $\cE_R = \{X_{xy}\}_{1 \le x < y \le R}$ of i.i.d.\ $\mathrm{Bernoulli}(p)$ edge bits (with no self-loops; collisions of two arrivals at the same site occur with probability $O(\Lambda^2/R) \to 0$ as $R \to \infty$). Conditioned on $\cE_R$, the independence number $f_R(\Pi_R) := \alpha(\Pi_R, \cE_R)$ is a deterministic $L^2$ functional of the Poisson process $\Pi_R$. By the finite-space Poisson--Charlier chaos expansion,
+\[
+\frac{\Var(f_R(\Pi_R) \mid \cE_R)}{\Lambda} = \int_0^1 \sum_{k=1}^\infty c_{k-1}(\cE_R)\, t^{k-1}\,dt,
+\]
+where
+\begin{equation}\label{eq:ck-def}
+c_{k-1}(\cE_R) := \frac{\Lambda^{k-1}}{(k-1)!\, R^k}
+\sum_{x_1, \dots, x_k \in \{1, \dots, R\}} \bigl(\E[D_{x_1, \dots, x_k}^k f_R(\Pi_R) \mid \cE_R]\bigr)^2 \ge 0.
+\end{equation}
+In particular, since $\Delta_x f_R \in \{0, 1\}$, the endpoints $t = 0$ and $t = 1$ evaluate to
+\[
+c_0(\cE_R) = \frac{1}{R}\sum_{x=1}^R \bigl(\E[\Delta_x f_R(\Pi_R) \mid \cE_R]\bigr)^2, \qquad
+\sum_{k=1}^\infty c_{k-1}(\cE_R) = \frac{1}{R}\sum_{x=1}^R \E[\Delta_x f_R(\Pi_R) \mid \cE_R].
+\]
+Because $t \mapsto \sum_{k=1}^\infty c_{k-1}(\cE_R) t^{k-1}$ is convex on $[0, 1]$, its integral over $[0, 1]$ is at most the average of its endpoint values at $t = 0$ and $t = 1$. Now take expectation over $\cE_R$ and let $R \to \infty$: two independent draws $\Pi_R, \Pi'_R$ share a site with probability $O(\Lambda^2/R) \to 0$, so their induced edge sets in $\cE_R$ are disjoint with probability $1 - O(\Lambda^2/R)$, which implies $\Var(\E[f_R(\Pi_R) \mid \cE_R]) \to 0$, $\E[c_0(\cE_R)] \to m(\Lambda, p)^2$, and $\E[\sum_{k=1}^\infty c_{k-1}(\cE_R)] \to m(\Lambda, p)$. Setting $c_{k-1}(\Lambda) := \lim_{R\to\infty} \E[c_{k-1}(\cE_R)]$ proves~\eqref{eq:chord}.
+
+Next, put $\psi(\Lambda) := \Lambda I(d) - H(\Lambda)$. By superadditivity, $\psi(\Lambda) \ge -d$, while $\psi(\Lambda)/\Lambda \to 0$ as $\Lambda \to \infty$. Since $\psi'(\Lambda) = I(d) - H'(\Lambda)$ satisfies $\limsup_{\Lambda\to\infty} \psi'(\Lambda) \le 0$ by~\eqref{eq:n1-liminf}, the positive part $(\psi'(\Lambda))_+$ vanishes as $\Lambda \to \infty$, and
+\[
+\frac{1}{\Lambda}\int_\Lambda^{2\Lambda} |H'(s) - I(d)|\,ds
+= \frac{1}{\Lambda}\int_\Lambda^{2\Lambda} \bigl(2(\psi'(s))_+ - \psi'(s)\bigr)\,ds
+= \frac{\psi(\Lambda) - \psi(2\Lambda)}{\Lambda} + o(1) \longrightarrow 0.
+\]
+Hence $H'(\Lambda) \to I(d)$ along a set $\mathcal{D}_1 = \mathcal{D}_1(d)$ of logarithmic density $1$ (indeed, of natural density $1$). Along $\Lambda \in \mathcal{D}_1$,~\eqref{eq:n1-cov} and Jensen's inequality $\E[Q_1^2] \ge m^2$ yield
+\[
+m(\Lambda, d/\Lambda) + \frac{d}{2}\, m(\Lambda, d/\Lambda)^2
+\le m(\Lambda, d/\Lambda) + \frac{d}{2}\,\E[Q_1(\Pi)^2]
+= I(d) + o(1) \le a_{\mathrm{IS}}(d) + o(1).
+\]
+Solving the quadratic gives $\limsup_{\Lambda \in \mathcal{D}_1} m(\Lambda, d/\Lambda) \le a_m(d) = (\sqrt{1 + 2d a_{\mathrm{IS}}(d)} - 1)/d$. Substituting into~\eqref{eq:chord} yields~\eqref{eq:n3-upper}. Note that $I(d) \le c_{\max}(d)$ holds by the first moment of maximal independent sets (every maximum independent set is maximal, and a $cN$-set is independent and maximal with probability $(1 - d/N)^{\binom{cN}{2}}(1 - (1 - d/N)^{cN})^{N - cN}$, giving exponential rate $H_2(c) - \frac{d}{2}c^2 + (1-c)\log(1 - e^{-cd}) + o(1)$), and $c_{\max}(d) = (2\log d + O(\log\log d))/d$ yields $a_m(d) = (2 + o_d(1))\sqrt{\log d}/d$, hence $(a_m(d) + a_m(d)^2)/2 = (1 + o_d(1))\sqrt{\log d}/d$.
+\end{proof}
+
+Table~\ref{tab:fixed-d-bracket} displays the proved fixed-$d$ variance brackets $[V_{\min}^{\mathrm{elem}}(d),\, V_{\max}(d)]$ for the normalized variance $\Var(\alpha(\Pi))/\Lambda$, using the elementary greedy lower bound $I(d) \ge \log(1+d)/d$ in~\eqref{eq:n2-lower} and $a_{\mathrm{IS}}(d) = \min(c_{\max}(d), \alpha_{\mathrm{BLS}}(d))$ in~\eqref{eq:n3-upper} (where $V_{\max}(d)$ holds along $\mathcal{D}_1(d)$).
+
+\begin{table}[ht]
+\centering
+\caption{Proved fixed-$d$ variance brackets on $\Var(\alpha(\Pi))/\Lambda$ from Theorem~\ref{thm:fixed-d}\textup{(b)}--\textup{(c)}, with $V_{\min}^{\mathrm{elem}}(d) = 2\log^2(1+d)/(d^2(d+2))$ (all $\Lambda \to \infty$), $V_{\max}(d) = (a_m(d) + a_m(d)^2)/2$ (along $\mathcal{D}_1(d)$), and $a_{\mathrm{IS}}(d) = \min(c_{\max}(d), \alpha_{\mathrm{BLS}}(d))$.}
+\label{tab:fixed-d-bracket}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+$d$ & $a_{\mathrm{IS}}(d)$ & $a_m(d)$ & $V_{\min}^{\mathrm{elem}}(d)$ & $V_{\max}(d)$ \\
+\midrule
+$3.0$   & $0.53616$ & $0.35117$ & $0.08541$ & $0.23725$ \\
+$4.0$   & $0.51108$ & $0.31395$ & $0.05396$ & $0.20626$ \\
+$5.0$   & $0.50371$ & $0.29141$ & $0.03669$ & $0.18816$ \\
+$6.0$   & $0.46838$ & $0.26218$ & $0.02630$ & $0.16546$ \\
+$8.0$   & $0.40313$ & $0.21618$ & $0.01509$ & $0.13146$ \\
+$10.0$  & $0.35557$ & $0.18481$ & $0.00958$ & $0.10948$ \\
+$15.0$  & $0.27806$ & $0.13710$ & $0.00402$ & $0.07795$ \\
+$20.0$  & $0.23077$ & $0.10993$ & $0.00211$ & $0.06101$ \\
+$25.0$  & $0.19855$ & $0.09223$ & $0.00126$ & $0.05037$ \\
+$100.0$ & $0.07176$ & $0.02918$ & $0.00004$ & $0.01502$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Rigorous failure of \texorpdfstring{$t = 1$}{t = 1} self-averaging}\label{subsec:n4}
+
+\begin{proof}[Proof of Theorem~\ref{thm:fixed-d}\textup{(d)}]
+Define $f(s) := s I(s)$ for $s > 0$. Fixing $p = 1/L$ and varying $\Lambda = sL$, we have $\frac{d}{ds}\bigl(L^{-1} F(sL, 1/L)\bigr) = m(sL, 1/L) \in [0, 1]$, so $f$ is $1$-Lipschitz. Integrating over $[s_1, s_2]$ at fixed $L$ gives $L^{-1}(F(s_2 L, 1/L) - F(s_1 L, 1/L)) \to f(s_2) - f(s_1)$ as $L \to \infty$, and averaging over $L$ yields
+\begin{equation}\label{eq:f-int}
+\int_{s_1}^{s_2} \langle m \rangle_R(s)\,ds \longrightarrow f(s_2) - f(s_1) \qquad (R \to \infty,\ 0 < s_1 < s_2).
+\end{equation}
+By the proof of part~\textup{(c)}, $\langle |H' - I(s)| \rangle_R(s) \to 0$ for every fixed $s$, so~\eqref{eq:n1-cov} gives
+\begin{equation}\label{eq:avg-id}
+\bigl\langle m + \tfrac{s}{2} m^2 + \tfrac{s}{2}\Var(Q_1) \bigr\rangle_R(s) \longrightarrow I(s) \qquad (R \to \infty).
+\end{equation}
+
+\emph{Part 1 (ODE obstruction on $[e, 19.37]$).} Suppose toward a contradiction that $\Var(Q_1(s)) \to 0$ along $\Lambda \in \mathcal{D}_1(s)$ for almost every $s \in [e, D]$ with $D = 19.37$. For every such $s$, along $\Lambda \in \mathcal{D}_1(s)$ we have $\E[Q_1(s)^2] = m(\Lambda, s/\Lambda)^2 + o(1)$, so $m(\Lambda, s/\Lambda) + \frac{s}{2} m(\Lambda, s/\Lambda)^2 \to I(s)$. Because the map $x \mapsto x + \frac{s}{2}x^2$ is strictly increasing on $[0, \infty)$, $m(\Lambda, s/\Lambda)$ converges to the unique nonnegative root
+\[
+m_*(s) := \frac{\sqrt{1 + 2 s I(s)} - 1}{s}
+\]
+for almost every $s \in [e, D]$. Since $I(s)$ is continuous on $(0, \infty)$ (as $f$ is $1$-Lipschitz), $m_*(s)$ is continuous on $[e, D]$. Since $\mathcal{D}_1(s)$ has logarithmic density one and $m \in [0, 1]$, $\langle m \rangle_R(s) \to m_*(s)$ for almost every $s$, and~\eqref{eq:f-int} with bounded convergence gives $f(s_2) - f(s_1) = \int_{s_1}^{s_2} m_*(s)\,ds$. This shows that $f \in C^1([e, D])$ with $f'(s) = m_*(s)$ for every $s \in [e, D]$, and therefore
+\[
+\frac{f(s)}{s} = f'(s) + \frac{s}{2}\,(f'(s))^2 \qquad \text{for all } s \in [e, D].
+\]
+Solving for $f(s) = s m_*(s) + \frac{s^2}{2} m_*(s)^2$ shows $m_*$ is itself continuously differentiable on $(e, D)$ (since $1 + s m_*(s) \ge 1 > 0$), and differentiating $s m_*(s) + \frac{s^2}{2} m_*(s)^2 = f(s)$ yields
+\[
+m_*'(s) = -\frac{m_*(s)^2}{1 + s m_*(s)}.
+\]
+At $s = e$, the Karp--Sipser formula gives $I(e) = \frac{3}{2e}$, hence $m_*(e) = 1/e$. The unique solution of this Lipschitz initial-value problem is the Lambert-$W$ branch $m_*(s) = w(s) := W_0(s)/s$ (satisfying $w(s) = e^{-s w(s)}$), which yields $I(s) = I_{\mathrm{ER}}(s) := w(s) + \frac{s}{2} w(s)^2$ on $[e, D]$. However, $I_{\mathrm{ER}}(s)$ crosses strictly above the maximal-independent-set upper bound $c_{\max}(s)$ at $d_* \approx 19.367227 < 19.37$ (at $s = 19.37$, $I_{\mathrm{ER}}(19.37) \approx 0.235715 > 0.235711 \approx c_{\max}(19.37)$), contradicting $I(s) \le c_{\max}(s)$.
+
+\emph{Part 2 (Quantitative large-$d$ non-concentration on average).} For large $d$, Frieze's asymptotics $I(s) = \frac{2\log s - 2\log\log s + 2 - 2\log 2 + o(1)}{s}$ give $f(d) - f(d/2) = 2\log 2 + o_d(1)$, and
+\[
+\int_{d/2}^d I(s)\,ds
+= \bigl[(\log s)^2\bigr]_{d/2}^d + O(\log\log d)
+= (2\log 2)\log d + O(\log\log d).
+\]
+By part~\textup{(c)}, $\limsup_{\Lambda \in \mathcal{D}_1(s)} m(\Lambda, s/\Lambda) \le a_m(s) \le \beta_d := (4 + o_d(1))\sqrt{\log d}/d$ uniformly for $s \in [d/2, d]$, so $\langle m^2 \rangle_R(s) \le \beta_d \langle m \rangle_R(s) + o_R(1)$ for each $s$. With~\eqref{eq:f-int} and bounded convergence,
+\[
+\limsup_{R \to \infty} \int_{d/2}^d \langle m^2 \rangle_R(s)\,ds \le \beta_d\,\bigl(f(d) - f(d/2)\bigr) = O\!\left(\frac{\sqrt{\log d}}{d}\right),
+\]
+which gives the bound on $\langle m^2 \rangle_R$. Integrating~\eqref{eq:avg-id} over $[d/2, d]$ and using $s/2 \le d/2$,
+\[
+\liminf_{R \to \infty} \int_{d/2}^d \frac{s}{2}\,\langle \Var(Q_1) \rangle_R(s)\,ds
+\ge \int_{d/2}^d I(s)\,ds - \Bigl(1 + \frac{d}{2}\beta_d\Bigr)\bigl(f(d) - f(d/2)\bigr)
+= (2\log 2 - o_d(1))\log d.
+\]
+Bounding $s/2 \le d/2$ on the left and dividing by $(d/2)^2$ yields~\eqref{eq:n4-avg}.
+\end{proof}
+
+\begin{remark}[Reconciling Theorem~\ref{thm:fixed-d}\textup{(d)} with slope concentration~\eqref{eq:slope-conc}]\label{rem:reconcile-q1}
+It may appear paradoxical that $\Var(Q_1) \gg m^2$ on average at large $d$ (Theorem~\ref{thm:fixed-d}\textup{(d)}), whereas the smoothed slope $b_X = (K_T V(X) - V(X))/T$ concentrates tightly around $2/d$ in~\eqref{eq:slope-conc}. There is no contradiction: as vertices are added, between jumps of $V$ the number of optimal clusters grows exponentially and $Q_1$ rises across a cycle of logarithmic length $G \sim \log d$ before resetting when $V$ jumps. Heuristically, averaging $Q_1$ over such a cycle gives $\E[Q_1] \approx y/(dG)$ and $\E[Q_1^2] \approx (y/d)^2/G$, which satisfies $\frac{2}{d}(I - \E[Q_1]) = \frac{2}{d}(\frac{y}{d} - \frac{y}{dG}) = \frac{y^2}{d^2 G}$ identically because $y = 2(G - 1)$. Thus $Q_1$ fluctuates by a factor of order $\sqrt{\log d}$ relative to its mean, while the batch window $T = \lfloor H d/y \rfloor$ averages over roughly $g^5$ cycles. Smoothing is therefore essential: replacing $b_X$ by $Q_1$ in Section~\ref{sec:toolkit} fails.
+\end{remark}
+
+\subsection{Universal tree identity and tree-chaos avalanche obstruction}\label{subsec:n5}
+
+\begin{proof}[Proof of Theorem~\ref{thm:fixed-d}\textup{(e)}]
+\emph{Universal tree identity~\eqref{eq:n5-tree}.} We induct on $k = |V(T)| \ge 1$. For $k = 1$, $F(K_1) = 1 - 0 = 1$. For $k = 2$, $F(K_2) = \alpha(K_2) - 2\alpha(K_1) + \alpha(\emptyset) = 1 - 2 + 0 = -1$. Let $k \ge 3$ and choose a leaf $v \in V(T)$ with unique neighbor $u$. Pair each subset $U \subseteq V \setminus \{v\}$ with $U \cup \{v\}$:
+\begin{itemize}[leftmargin=1.5em]
+\item If $u \notin U$, then $v$ is isolated in $T[U \cup \{v\}]$, so $\alpha(T[U \cup \{v\}]) - \alpha(T[U]) = 1$. Since $|V \setminus \{u, v\}| = k - 2 \ge 1$, the alternating sum $\sum_{U \subseteq V \setminus \{u, v\}} (-1)^{k - 1 - |U|} \cdot 1$ equals $0$.
+\item If $u \in U$, write $U = W \cup \{u\}$ with $W \subseteq V \setminus \{u, v\}$. Because $v$ is a leaf adjacent to $u$, Karp--Sipser leaf reduction yields $\alpha(T[W \cup \{u, v\}]) = 1 + \alpha(T[W])$, so
+\[
+\alpha(T[W \cup \{u, v\}]) - \alpha(T[W \cup \{u\}]) = 1 + \alpha(T[W]) - \alpha(T[W \cup \{u\}]).
+\]
+\end{itemize}
+Multiplying by $(-1)^{k - |W| - 2}$ and summing over $W \subseteq V \setminus \{u, v\}$ (again the constant $1$ cancels since $k \ge 3$), we obtain
+\[
+F(T) = \sum_{W \subseteq V \setminus \{u, v\}} (-1)^{k - 2 - |W|}\,\bigl(\alpha(T[W]) - \alpha(T[W \cup \{u\}])\bigr)
+= -F(T - v) = -(-1)^{k - 2} = (-1)^{k - 1},
+\]
+because $T - v$ has $k - 1$ vertices, so $F(T - v)$ carries the sign $(-1)^{k - 1 - |W|} = -(-1)^{k - 2 - |W|}$ on $\alpha(T[W])$ and $(-1)^{k - 1 - |W \cup \{u\}|} = (-1)^{k - 2 - |W|}$ on $\alpha(T[W \cup \{u\}])$, opposite in both cases to the signs above.
+
+\emph{Conditional tree-chaos bound~\eqref{eq:n5-chaos}.} Assume at fixed $d > 0$ that $\Prob(D_{X,Z}^2 \alpha(\Pi) \neq 0 \mid X \not\sim Z) \to 0$ as $\Lambda \to \infty$. Let $T$ be a fixed labeled tree on $k$ fresh vertices $U = \{X_1, \dots, X_k\}$ attached independently with edge probability $p = d/\Lambda$ to $\Pi \sim \GPois(\Lambda, p)$. Let $S_1 := \{X \in U : \Delta_X \alpha(\Pi) = 1\}$. We claim that
+\begin{equation}\label{eq:tree-split}
+\Prob\bigl(\alpha(\Pi + U) = \alpha(\Pi) + \alpha(T[S_1])\bigr) \longrightarrow 1
+\qquad \text{as } \Lambda \to \infty.
+\end{equation}
+We prove~\eqref{eq:tree-split} for every fixed labeled forest $T$, by induction on $k$, since the induction passes to $W \setminus \{u\}$ below, which need not induce a tree. The case $k = 1$ is tautological. If $T$ has an isolated vertex $v$, add it last: all its pairs are non-adjacent, so $\Delta_v \alpha(\Pi + (U \setminus \{v\})) = \Delta_v \alpha(\Pi)$ with probability $1 - o_\Lambda(1)$ by the planting estimate below, and the claim follows. Otherwise add last a leaf $v = X_k$ with unique neighbor $u$. Let $W := U \setminus \{v\}$. Planting $O(1)$ vertices and their edges into $\Pi$ shifts the law of the base graph by $O(\Lambda^{-1/2})$ in total variation (combining the $\mathrm{Poisson}(\Lambda)$ count shift by $O(1)$ with degree size-biasing of uniformly integrable $\mathrm{Poisson}(d)$ degrees), so every non-adjacent pair $v, w$ ($w \in W \setminus \{u\}$) satisfies $\Prob(D_{v, w}^2 \alpha(\Pi + W') \neq 0) = o_\Lambda(1)$ for any subset $W' \subseteq W \setminus \{u, w\}$. By induction on $W$, the increment $\Delta_v \alpha(\Pi + W \setminus \{u\})$ equals $\Delta_v \alpha(\Pi)$ with probability $1 - o_\Lambda(1)$, and applying Lemma~\ref{lem:adj-d2} to the adjacent pair $(u, v)$ at base $\Pi + (W \setminus \{u\})$ gives
+\[
+\alpha(\Pi + U) - \alpha(\Pi + W \setminus \{u\})
+= \max\bigl(\Delta_u \alpha(\Pi + W \setminus \{u\}),\, \Delta_v \alpha(\Pi + W \setminus \{u\})\bigr).
+\]
+By induction, $\alpha(\Pi + W \setminus \{u\}) = \alpha(\Pi) + \alpha(T[(W \setminus \{u\}) \cap S_1])$ and $\alpha(\Pi + W) = \alpha(\Pi) + \alpha(T[W \cap S_1])$ with high probability, while $\Delta_v \alpha(\Pi + W \setminus \{u\}) = \ind\{v \in S_1\}$ with high probability. Checking both cases $v \notin S_1$ and $v \in S_1$ (where if $v \in S_1$, Karp--Sipser leaf reduction on $T[S_1]$ gives $\alpha(T[S_1]) = 1 + \alpha(T[(W \setminus \{u\}) \cap S_1])$) proves~\eqref{eq:tree-split}.
+
+Applying~\eqref{eq:tree-split} to every induced subforest $T[U']$ ($U' \subseteq U$) and invoking~\eqref{eq:n5-tree} gives, on an event of probability $1 - o_\Lambda(1)$,
+\[
+D_{X_1, \dots, X_k}^k \alpha(\Pi)
+= \sum_{U' \subseteq U} (-1)^{k - |U'|}\,\alpha(T[U' \cap S_1])
+= \ind\{S_1 = U\}\, F(T)
+= (-1)^{k - 1}\prod_{r=1}^k \Delta_{X_r}\alpha(\Pi),
+\]
+because if some $x \in U \setminus S_1$ is missing from $S_1$, pairing $U'$ with $U' \cup \{x\}$ cancels the alternating sum identically. Since $|D^k \alpha| \le 2^k$, taking expectations conditional on $T$ (and using conditional independence of $\Delta_{X_1}, \dots, \Delta_{X_k}$ given $\Pi$) yields
+\[
+\E\!\left[D_{X_1, \dots, X_k}^k \alpha(\Pi) \mid T\right]
+= (-1)^{k - 1}\,\E\!\left[Q_1(\Pi)^k\right] + o_\Lambda(1).
+\]
+Returning to the finite-$R$ chaos norm~\eqref{eq:ck-def}, restrict the sum to distinct $k$-tuples $(x_1, \dots, x_k)$ whose induced subgraph in $\cE_R$ is one of the $k^{k-2}$ labeled trees on $k$ vertices (each occurring with probability $p^{k-1}(1 - p)^{\binom{k}{2} - (k-1)}$ independently of the rest of $\cE_R$). Applying Jensen's inequality $\E[(\cdot)^2 \mid T] \ge (\E[\cdot \mid T])^2$ and letting $R \to \infty$ gives
+\[
+c_{k-1}(\Lambda) \ge \frac{\Lambda^{k-1}}{(k-1)!}\, k^{k-2}\, p^{k-1}(1 - p)^{\binom{k}{2} - (k-1)}
+\bigl(\E[D^k \alpha(\Pi) \mid T]\bigr)^2.
+\]
+Since $\Lambda p = d$, taking $\liminf_{\Lambda \to \infty}$ yields~\eqref{eq:n5-chaos}.
+
+For $d \in (0, e]$, where $Q_1(\Pi) \to w(d)$ in probability, integrating $\sum_{k=1}^\infty c_{k-1} t^{k-1}$ over $[0, 1]$ gives
+\[
+\sum_{k=1}^\infty \frac{k^{k-2}}{k!}\, d^{k-1} w(d)^{2k}
+= \frac{1}{d}\sum_{k=1}^\infty \frac{k^{k-2}}{k!}\,\bigl(d w(d)^2\bigr)^k
+= w(d) - \frac{1}{2} d w(d)^2 = v_{\mathrm{tree}}(d),
+\]
+using the tree-function identity $\sum_{k=1}^\infty \frac{k^{k-2}}{k!} z^k = T(z) - \frac{1}{2} T(z)^2$ at $z = d w(d)^2 = (dw) e^{-dw}$ where $T(z) = d w(d)$.
+
+Finally, let $\widetilde{Q}_1$ be any subsequential weak limit law of $Q_1(\Pi) \in [0, 1]$ as $\Lambda \to \infty$. Since $c_{k-1}(\Lambda) \le \sum_{j=1}^\infty c_{j-1}(\Lambda) = m(\Lambda, p) \le 1$,~\eqref{eq:n5-chaos} gives $\frac{k^{k-2}}{(k-1)!} d^{k-1} (\E[\widetilde{Q}_1^k])^2 \le 1$ for every $k \ge 1$. Taking $k$-th roots and sending $k \to \infty$ (after $\Lambda \to \infty$) yields $e d \|\widetilde{Q}_1\|_{L^\infty}^2 \le 1$, hence $d \E[\widetilde{Q}_1^2] \le 1/e$. By~\eqref{eq:n1-liminf}, $d \limsup_{\Lambda\to\infty}\E[Q_1^2] \ge 2(I(d) - \limsup m)$, so whenever $2(I(d) - \limsup m) > 1/e$ the assumption $\Prob(D_{X,Z}^2 \alpha \neq 0 \mid X \not\sim Z) \to 0$ fails. Note that this obstruction applies only in the moderate-$d$ window where $2(I(d) - \limsup m) > 1/e$ is established; it is silent as $d \to \infty$, where $I(d) \to 0$.
+\end{proof}
+
+
+\section{Companion computational checks and provenance}\label{sec:checks}
+
+No theorem in this manuscript depends on numerical computation or simulation. As an independent sanity check on the exact finite-$N$ algebraic identities and combinatorial bounds used in the proofs, the companion zero-dependency Python~3 script \texttt{scripts/verify\_sparse\_is.py} verifies:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2em]
+\item exact equality $\Cov(A_N, E_N) + p B_N(p) = 0$ in~\eqref{eq:exact-cov} over all $2^{10}$ graphs on $N = 5$ vertices using exact rational arithmetic;
+\item exact path-derivative agreement and finite-size superadditivity~\eqref{eq:superadd} on $s = 6$ ($n = m = 3$) over all $2^{15}$ graphs;
+\item exact telescoping residuals $C_{k+1} - C_k - (U_k(1) - U_k(0)) = 0$ ($k = 0, 1, 2, 3$) in~\eqref{eq:fixed-var-id} at $N = 4$, $T = 1$ using exact rationals;
+\item exact weighted second-moment equality~\eqref{eq:weighted-2nd} at $N = 5, j = 2$ over all $1{,}024$ graphs and $120$ tag permutations;
+\item exhaustive bipartite-graph check of the tag-free minimum-edge lower bound $\lceil 4s/3 \rceil$ in Section~\ref{subsec:amplify} for $s = 1$ (impossible), $s = 2$ (minimum $3$), and $s = 3$ (minimum $4$);
+\item exact deterministic verification of Lemma~\ref{lem:adj-d2} on $1{,}000$ random graphs and the universal tree identity~\eqref{eq:n5-tree} on $875$ random Pr\"ufer trees ($2 \le k \le 12$), together with high-precision evaluation of $d_* \approx 19.367227$ and Table~\ref{tab:fixed-d-bracket}.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Lean~4 companion formalization.}
+A standalone Lean~4.37.0 companion library in \texttt{lean/} (built over Mathlib with standard axioms only, zero \texttt{sorry}, and audited in \texttt{Audit.lean} with \texttt{leanchecker}) kernel-verifies $74$ public theorems covering exact finite-graph and analytic cores of this manuscript: the full universal tree identity~\eqref{eq:n5-tree}, exact forest dichotomy, and Lemma~\ref{lem:adj-d2} in \texttt{UniversalTreeIdentity.lean} ($25$ theorems); and exact finite-$n$ $G(n,p)$ variance projection, Margulis--Russo edge covariance, pivotal-edge backbone differentiation~\eqref{eq:edge-deriv}--\eqref{eq:exact-cov}, the deterministic integrand bound of Lemma~\ref{lem:backbone-superadd}\textup{(b)}, unconditional Poisson--Charlier moments for Theorem~\ref{thm:fixed-d}\textup{(a)}, the Cauchy--Schwarz $2I^2/(d+2)$ lower bound and quadratic inversion $a_m(d)$ for Theorem~\ref{thm:fixed-d}\textup{(b)--(c)}, and the Lambert-$W$ uniqueness, ODE, and $8\log 2$ integral identities for Theorem~\ref{thm:fixed-d}\textup{(d)} in \texttt{EdgeScaleAndBackboneCore.lean} ($49$ theorems). All large-$N$ and large-$d$ asymptotic proofs in Sections~\ref{sec:toolkit}--\ref{sec:fixed-d} remain paper-only.
+
+\medskip
+\noindent\textbf{Provenance and AI-assistance disclosure.}
+The author set the mathematical goals, defined the research direction, and bears full responsibility for the claims and exposition in this paper. AI systems contributed substantially to proof exploration, derivation, technical checking, manuscript drafting, and verification scripts. The author has not independently re-checked every step of the analytic proofs in Sections~\ref{sec:toolkit}--\ref{sec:fixed-d} by hand, and this manuscript has not yet undergone external human peer review. Independent specialist scrutiny, particularly of the cross-overlap sign argument in Section~\ref{subsec:cross-overlap} and the weighted second-moment decoupling in Section~\ref{subsec:small-overlap}, is welcomed. Corrections and comments may be sent to \texttt{james.kurz@gmail.com}.
+
+\begin{thebibliography}{99}
+
+\bibitem{BGT2010}
+M.~Bayati, D.~Gamarnik, and P.~Tetali,
+\emph{Combinatorial approach to the interpolation method and scaling limits in sparse random graphs},
+Ann.\ Probab.\ \textbf{41} (2013), no.~6, 4080--4115 (arXiv:0912.2444).
+
+\bibitem{BH2022}
+T.~Bohman and J.~Hofstad,
+\emph{Two-point concentration of the independence number of the random graph},
+arXiv:2208.00117 (2022).
+
+\bibitem{BH2024}
+T.~Bohman and J.~Hofstad,
+\emph{A note on two-point concentration of the independence number of $G_{n,m}$},
+arXiv:2410.05420 (2024).
+
+\bibitem{Bonami1970}
+A.~Bonami,
+\emph{\'Etude des coefficients de Fourier des fonctions de $L^p(G)$},
+Ann.\ Inst.\ Fourier (Grenoble) \textbf{20} (1970), no.~2, 335--402.
+
+\bibitem{BLS2013}
+C.~Bordenave, M.~Lelarge, and J.~Salez,
+\emph{Matchings on infinite graphs},
+Probab.\ Theory Related Fields \textbf{157} (2013), 183--208.
+
+\bibitem{Borell1982}
+C.~Borell,
+\emph{Positivity improving operators and hypercontractivity},
+Math.\ Z.\ \textbf{180} (1982), 225--234.
+
+\bibitem{Cao2021}
+S.~Cao,
+\emph{Central limit theorems for combinatorial optimization problems on sparse Erd\H{o}s--R\'enyi graphs},
+Ann.\ Appl.\ Probab.\ \textbf{31} (2021), no.~4, 1687--1723 (arXiv:1905.08366).
+
+\bibitem{CG2026}
+Y.~Chen and X.~Guo,
+\emph{Recovery of planted independent sets and pointwise anti-concentration of the independence number},
+arXiv:2612.44343 (December 2026).
+
+\bibitem{COE2015}
+A.~Coja-Oghlan and C.~Efthymiou,
+\emph{On independent sets in random graphs},
+Random Structures Algorithms \textbf{47} (2015), no.~3, 436--486 (arXiv:1007.1378).
+
+\bibitem{DM2011}
+V.~Dani and C.~Moore,
+\emph{Independent sets in random graphs from the weighted second moment method},
+in \emph{Approximation, Randomization, and Combinatorial Optimization (APPROX/RANDOM 2011)},
+Lecture Notes in Comput.\ Sci., vol.~6845, Springer, 2011, pp.~472--482 (arXiv:1011.0180).
+
+\bibitem{DSS2016}
+J.~Ding, A.~Sly, and N.~Sun,
+\emph{Maximum independent sets on random regular graphs},
+Acta Math.\ \textbf{217} (2016), no.~2, 263--340 (arXiv:1310.4787).
+
+\bibitem{Frieze1990}
+A.~M.~Frieze,
+\emph{On the independence number of random graphs},
+Discrete Math.\ \textbf{81} (1990), no.~2, 171--175.
+
+\bibitem{GKSS2024}
+M.~Glasgow, M.~Kwan, A.~Sah, and M.~Sawhney,
+\emph{A central limit theorem for the matching number of a sparse random graph},
+arXiv:2402.05851 (2024).
+
+\bibitem{KS1981}
+R.~M.~Karp and M.~Sipser,
+\emph{Maximum matchings in sparse random graphs},
+in \emph{Proceedings of the 22nd Annual Symposium on Foundations of Computer Science (FOCS 1981)},
+IEEE, 1981, pp.~364--375.
+
+\bibitem{Kurz2026Gnp}
+J.~Kurz,
+\emph{Concentration, Gaussian limit laws, and non-concentration of the independence number of $G(n,m)$ and $G(n,p)$ below $m = n^{5/4}$},
+Hexagon Math preprint \texttt{2612.08088v1} (December 2026).
+
+\end{thebibliography}
+
+\end{document}
