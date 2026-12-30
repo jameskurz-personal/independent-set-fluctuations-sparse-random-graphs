@@ -77,7 +77,7 @@ The constant-average-degree sparse regime of $G(N, d/N)$ beyond degree $e$ is th
 
 - **Growing and fixed densities:** [`chromatic-number-random-graphs`](https://github.com/jameskurz-personal/chromatic-number-random-graphs) (Paper I) and [`chromatic-number-dense-random-graphs`](https://github.com/jameskurz-personal/chromatic-number-dense-random-graphs) (Paper II) trace $\chi$ from sparse thresholds through every fixed $p \in (0, 1)$.
 - **Related models:** [`chromatic-number-random-regular-graphs`](https://github.com/jameskurz-personal/chromatic-number-random-regular-graphs) and [`fractional-chromatic-number-random-graphs`](https://github.com/jameskurz-personal/fractional-chromatic-number-random-graphs) treat regular and fractional analogues.
-- **Full directory:** Browse all six research programs at [`jameskurz-personal`](https://github.com/jameskurz-personal/jameskurz-personal).
+- **Full directory:** Browse all seven research programs at [`jameskurz-personal`](https://github.com/jameskurz-personal/jameskurz-personal).
 
 ## About
 
